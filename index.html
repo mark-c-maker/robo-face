@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000"><title>LOOI</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="face"></canvas>
+<div id="dots" aria-label="Status"><i id="d-cam" title="Camera"></i><i id="d-mic" title="Microphone"></i><i id="d-ai" title="AI"></i><i id="d-svc" title="Connected services"></i></div>
+<button id="menu" aria-label="Menu">☰</button>
+<div id="tags"></div><div id="seen"></div><div id="caption"></div><div id="status"></div>
+<div id="toast" role="status"></div>
+<div id="bar">
+<button id="cam" aria-label="Camera">📷</button>
+<button id="mute" aria-label="Mute voice">🔊</button>
+<button id="talk">Start</button>
+<button id="gear" aria-label="Settings">⚙️</button></div>
+<dialog id="dlg"><h3>Settings</h3>
+<label>Groq API key<input id="key" type="password" autocomplete="off" placeholder="gsk_..."></label>
+<label>Model<input id="model" placeholder="openai/gpt-oss-120b"></label>
+<label>Voice<select id="voice"></select></label>
+<label class="chk"><input id="barge" type="checkbox"> Interrupt by voice</label>
+<p>Stored only in this browser (localStorage). Get a key at console.groq.com/keys</p>
+<menu><button id="test">Test voice</button><button id="off">Mic off</button><button id="save">Save</button><button id="close">Close</button></menu></dialog>
+<dialog id="sheet"><header><nav id="sheet-tabs"></nav><button id="sheet-close" aria-label="Close">✕</button></header><section id="sheet-body"></section></dialog>
+<dialog id="confirm"><h3>LOOI wants to…</h3><p id="confirm-q"></p><menu><button id="confirm-no">No</button><button id="confirm-yes">Yes</button></menu><p class="dim">You can also say “yes” or “no”.</p></dialog>
+<script type="module" src="js/app.js"></script></body></html>
