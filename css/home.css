@@ -1,0 +1,32 @@
+/* Home tab (js/ui/home.js). Phone width 360-412 px, tap targets >= 40 px, colours from style.css. */
+.hm h4{margin:16px 0 6px;color:#cfe8f5}
+.hm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}
+.hm-top .dim{font-size:.8rem}
+.hm-btn{min-height:40px;min-width:44px;padding:8px 14px;border-radius:12px;border:1px solid #27394d;background:#111a24;color:#cfe8f5;font-size:.9rem;cursor:pointer}
+.hm-btn.primary{background:#78dcff;color:#021018;border:0;font-weight:700}
+.hm-btn:disabled{opacity:.5;cursor:default}
+.hm-btn.tog{min-width:64px}
+.hm-btn.tog.on{background:#78dcff;color:#021018;border-color:#78dcff;font-weight:700}
+.hm-room{margin-bottom:4px}
+.hm-dev{background:#111a24;border:1px solid #27394d;border-radius:14px;padding:10px 12px;margin:6px 0;min-width:0}
+.hm-dev.on{border-color:#3d6d86}
+.hm-dev.busy{opacity:.7}
+.hm-dev.unavailable{opacity:.45;border-style:dashed}
+.hm-head{display:flex;align-items:baseline;gap:8px;min-width:0}
+.hm-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.hm-st{flex:0 0 auto;font-size:.8rem;color:#9fb6c6}
+.hm-st.un{color:#ffb36b}
+.hm-row{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+.hm-range{flex:1;min-width:0;height:40px;accent-color:#78dcff}
+.hm-sw{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.hm-btn.sw{width:40px;min-width:40px;height:40px;padding:0;border-radius:50%;border:2px solid #27394d}
+.hm-btn.sw.warm{background:linear-gradient(135deg,#ffb35a,#ffe2b0)}
+.hm-now{font-size:.85rem;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfe8f5}
+.hm-note{font-size:.78rem;margin-top:6px}
+.hm-err{color:#ffb36b}
+.hm-setup{background:#111a24;border:1px solid #27394d;border-radius:14px;padding:12px;margin:6px 0}
+.hm-setup .fld input{width:100%;box-sizing:border-box;min-height:40px}
+.hm-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hm-tips{padding-left:18px;margin:4px 0;font-size:.82rem;color:#9fb6c6;line-height:1.45}
+.hm-tips li{margin:4px 0}
+.hm-msg{margin:0 0 8px}

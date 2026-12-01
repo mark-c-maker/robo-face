@@ -1,0 +1,763 @@
+{
+ "team": {
+  "id": "213",
+  "abbreviation": "PSU",
+  "displayName": "Penn State Nittany Lions",
+  "location": "Penn State",
+  "name": "Nittany Lions",
+  "color": "061440",
+  "groups": {
+   "id": "5",
+   "parent": {
+    "id": "80"
+   },
+   "isConference": true
+  }
+ },
+ "events": [
+  {
+   "id": "401858434",
+   "date": "2026-09-05T19:30Z",
+   "name": "Marshall Thundering Herd at Penn State Nittany Lions",
+   "shortName": "MRSH @ PSU",
+   "competitions": [
+    {
+     "id": "401858434",
+     "date": "2026-09-05T19:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "213",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 45,
+        "displayValue": "45"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      },
+      {
+       "id": "276",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 0,
+        "displayValue": "0"
+       },
+       "team": {
+        "id": "276",
+        "abbreviation": "MRSH",
+        "displayName": "Marshall Thundering Herd",
+        "shortDisplayName": "Marshall",
+        "location": "Marshall",
+        "nickname": "Marshall"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858442",
+   "date": "2026-09-12T16:00Z",
+   "name": "Penn State Nittany Lions at Temple Owls",
+   "shortName": "PSU @ TEM",
+   "competitions": [
+    {
+     "id": "401858442",
+     "date": "2026-09-12T16:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "218",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 9,
+        "displayValue": "9"
+       },
+       "team": {
+        "id": "218",
+        "abbreviation": "TEM",
+        "displayName": "Temple Owls",
+        "shortDisplayName": "Temple",
+        "location": "Temple",
+        "nickname": "Temple"
+       }
+      },
+      {
+       "id": "213",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 27,
+        "displayValue": "27"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858456",
+   "date": "2026-09-19T16:00Z",
+   "name": "Buffalo Bulls at Penn State Nittany Lions",
+   "shortName": "BUFF @ PSU",
+   "competitions": [
+    {
+     "id": "401858456",
+     "date": "2026-09-19T16:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "213",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 55,
+        "displayValue": "55"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      },
+      {
+       "id": "2084",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 13,
+        "displayValue": "13"
+       },
+       "team": {
+        "id": "2084",
+        "abbreviation": "BUFF",
+        "displayName": "Buffalo Bulls",
+        "shortDisplayName": "Buffalo",
+        "location": "Buffalo",
+        "nickname": "Buffalo"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858466",
+   "date": "2026-09-26T21:00Z",
+   "name": "Wisconsin Badgers at Penn State Nittany Lions",
+   "shortName": "WIS @ PSU",
+   "competitions": [
+    {
+     "id": "401858466",
+     "date": "2026-09-26T21:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "213",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 20,
+        "displayValue": "20"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      },
+      {
+       "id": "275",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 24,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "275",
+        "abbreviation": "WIS",
+        "displayName": "Wisconsin Badgers",
+        "shortDisplayName": "Wisconsin",
+        "location": "Wisconsin",
+        "nickname": "Wisconsin"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858476",
+   "date": "2026-10-03T00:00Z",
+   "name": "Penn State Nittany Lions at Northwestern Wildcats",
+   "shortName": "PSU @ NU",
+   "competitions": [
+    {
+     "id": "401858476",
+     "date": "2026-10-03T00:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "77",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 34,
+        "displayValue": "34"
+       },
+       "team": {
+        "id": "77",
+        "abbreviation": "NU",
+        "displayName": "Northwestern Wildcats",
+        "shortDisplayName": "Northwestern",
+        "location": "Northwestern",
+        "nickname": "Northwestern"
+       }
+      },
+      {
+       "id": "213",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 13,
+        "displayValue": "13"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858485",
+   "date": "2026-10-10T23:30Z",
+   "name": "USC Trojans at Penn State Nittany Lions",
+   "shortName": "USC @ PSU",
+   "competitions": [
+    {
+     "id": "401858485",
+     "date": "2026-10-10T23:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "213",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 23,
+        "displayValue": "23"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      },
+      {
+       "id": "30",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 31,
+        "displayValue": "31"
+       },
+       "team": {
+        "id": "30",
+        "abbreviation": "USC",
+        "displayName": "USC Trojans",
+        "shortDisplayName": "USC",
+        "location": "USC",
+        "nickname": "USC"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858490",
+   "date": "2026-10-17T19:30Z",
+   "name": "Penn State Nittany Lions at Michigan Wolverines",
+   "shortName": "PSU @ MICH",
+   "competitions": [
+    {
+     "id": "401858490",
+     "date": "2026-10-17T19:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "130",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 21,
+        "displayValue": "21"
+       },
+       "team": {
+        "id": "130",
+        "abbreviation": "MICH",
+        "displayName": "Michigan Wolverines",
+        "shortDisplayName": "Michigan",
+        "location": "Michigan",
+        "nickname": "Michigan"
+       }
+      },
+      {
+       "id": "213",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 18,
+        "displayValue": "18"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858506",
+   "date": "2026-10-31T20:15Z",
+   "name": "Purdue Boilermakers at Penn State Nittany Lions",
+   "shortName": "PUR @ PSU",
+   "competitions": [
+    {
+     "id": "401858506",
+     "date": "2026-10-31T20:15Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "213",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 31,
+        "displayValue": "31"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      },
+      {
+       "id": "2509",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 17,
+        "displayValue": "17"
+       },
+       "team": {
+        "id": "2509",
+        "abbreviation": "PUR",
+        "displayName": "Purdue Boilermakers",
+        "shortDisplayName": "Purdue",
+        "location": "Purdue",
+        "nickname": "Purdue"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858516",
+   "date": "2026-11-07T20:30Z",
+   "name": "Penn State Nittany Lions at Washington Huskies",
+   "shortName": "PSU @ WASH",
+   "competitions": [
+    {
+     "id": "401858516",
+     "date": "2026-11-07T20:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "264",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 25,
+        "displayValue": "25"
+       },
+       "team": {
+        "id": "264",
+        "abbreviation": "WASH",
+        "displayName": "Washington Huskies",
+        "shortDisplayName": "Washington",
+        "location": "Washington",
+        "nickname": "Washington"
+       }
+      },
+      {
+       "id": "213",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 28,
+        "displayValue": "28"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858524",
+   "date": "2026-11-15T00:00Z",
+   "name": "Minnesota Golden Gophers at Penn State Nittany Lions",
+   "shortName": "MINN @ PSU",
+   "competitions": [
+    {
+     "id": "401858524",
+     "date": "2026-11-15T00:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "213",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 42,
+        "displayValue": "42"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      },
+      {
+       "id": "135",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 14,
+        "displayValue": "14"
+       },
+       "team": {
+        "id": "135",
+        "abbreviation": "MINN",
+        "displayName": "Minnesota Golden Gophers",
+        "shortDisplayName": "Minnesota",
+        "location": "Minnesota",
+        "nickname": "Minnesota"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858532",
+   "date": "2026-11-21T20:30Z",
+   "name": "Rutgers Scarlet Knights at Penn State Nittany Lions",
+   "shortName": "RUTG @ PSU",
+   "competitions": [
+    {
+     "id": "401858532",
+     "date": "2026-11-21T20:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "213",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 24,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      },
+      {
+       "id": "164",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 25,
+        "displayValue": "25"
+       },
+       "team": {
+        "id": "164",
+        "abbreviation": "RUTG",
+        "displayName": "Rutgers Scarlet Knights",
+        "shortDisplayName": "Rutgers",
+        "location": "Rutgers",
+        "nickname": "Rutgers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401858539",
+   "date": "2026-11-28T20:30Z",
+   "name": "Penn State Nittany Lions at Maryland Terrapins",
+   "shortName": "PSU @ MD",
+   "competitions": [
+    {
+     "id": "401858539",
+     "date": "2026-11-28T20:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "120",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 26,
+        "displayValue": "26"
+       },
+       "team": {
+        "id": "120",
+        "abbreviation": "MD",
+        "displayName": "Maryland Terrapins",
+        "shortDisplayName": "Maryland",
+        "location": "Maryland",
+        "nickname": "Maryland"
+       }
+      },
+      {
+       "id": "213",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 27,
+        "displayValue": "27"
+       },
+       "team": {
+        "id": "213",
+        "abbreviation": "PSU",
+        "displayName": "Penn State Nittany Lions",
+        "shortDisplayName": "Penn State",
+        "location": "Penn State",
+        "nickname": "Penn State"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

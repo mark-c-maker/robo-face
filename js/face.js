@@ -24,6 +24,7 @@ export class Face{
     addEventListener('resize',()=>this.resize()); this.resize(); requestAnimationFrame(n=>this.loop(n)); }
   setState(s){ if(STATES[s]) this.state=s; }
   setTalking(b){ this.talking=b; }
+  pulse(v=1){ this.kick=Math.min(1.5,Math.max(this.kick||0,v)); } // v5: music beat / bass hit makes the eyes swell for a moment
   // Pose layer used by the choreographer: a full param set (+ optional mouth, k=ease speed, gk=gaze speed) that overrides the state's targets.
   setPose(o){ this.ov=o||null; }
   clearPose(){ this.ov=null; }
@@ -41,10 +42,11 @@ export class Face{
     if(g.n<=0){ g.n=1+Math.random()*2.5; const z={angry:.1,love:.1,listening:.3,surprise:.2,asleep:0}[s]??1.2;
       g.tx=s==='thinking'?.7:s==='curious'?.8:(Math.random()-.5)*z; g.ty=s==='thinking'?-.6:(Math.random()-.5)*.5*(z>.5?1:.3); }
     if(this.gz){ if(performance.now()<this.gz.u){ g.tx=this.gz.x; g.ty=this.gz.y; } else this.gz=null; }
+    this.kick=(this.kick||0)*Math.exp(-dt*7); // v5: beat pulse decays
     const gk=1-Math.exp(-dt*(this.ov?.gk||6)); g.x+=(g.tx-g.x)*gk; g.y+=(g.ty-g.y)*gk;
   }
   draw(){
-    const {ctx:c,W,H,p,g,t}=this, ew=Math.min(W*.26,H*.2)*p.w, bh=Math.min(W*.34,H*.27);
+    const {ctx:c,W,H,p,g,t}=this, kk=this.kick||0, ew=Math.min(W*.26,H*.2)*p.w*(1+kk*.08), bh=Math.min(W*.34,H*.27)*(1+kk*.16);
     c.globalAlpha=1; c.fillStyle='#05070b'; c.fillRect(0,0,W,H);
     const col=`rgb(${p.c.map(Math.round)})`, cy=H*(.4+p.y)+g.y*ew*.15+Math.sin(t*7)*H*p.bob, sx=Math.sin(t*45)*W*p.shk;
     this.pos={lx:W*.28,rx:W*.72,ey:cy+bh*p.h*.5,my:cy+bh*p.h*.6+H*.05};

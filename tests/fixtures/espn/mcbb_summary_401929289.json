@@ -1,0 +1,473 @@
+{
+ "header": {
+  "id": "401929289",
+  "competitions": [
+   {
+    "id": "401929289",
+    "date": "2026-11-28T00:30Z",
+    "status": {
+     "type": {
+      "id": "3",
+      "name": "STATUS_FINAL",
+      "state": "post",
+      "completed": true,
+      "description": "Final",
+      "detail": "Final",
+      "shortDetail": "Final"
+     }
+    },
+    "competitors": [
+     {
+      "id": "344",
+      "homeAway": "home",
+      "winner": false,
+      "score": "63",
+      "team": {
+       "id": "344",
+       "abbreviation": "MSST",
+       "displayName": "Mississippi State Bulldogs",
+       "location": "Mississippi State",
+       "name": "Bulldogs",
+       "nickname": "Mississippi St",
+       "color": "5d1725",
+       "alternateColor": "c1c6c8"
+      }
+     },
+     {
+      "id": "213",
+      "homeAway": "away",
+      "winner": true,
+      "score": "68",
+      "team": {
+       "id": "213",
+       "abbreviation": "PSU",
+       "displayName": "Penn State Nittany Lions",
+       "location": "Penn State",
+       "name": "Nittany Lions",
+       "nickname": "Penn State",
+       "color": "061440",
+       "alternateColor": "ffffff"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "plays": [
+  {
+   "id": "401929289122120754",
+   "text": "Start game",
+   "awayScore": 0,
+   "homeScore": 0,
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "20:00"
+   }
+  },
+  {
+   "id": "401929289122120755",
+   "text": "Jump Ball won by Penn State",
+   "awayScore": 0,
+   "homeScore": 0,
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:58"
+   },
+   "team": {
+    "id": "213"
+   }
+  },
+  {
+   "id": "401929289122120756",
+   "text": "Jump Ball lost by Mississippi State",
+   "awayScore": 0,
+   "homeScore": 0,
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "type": {
+    "id": "615",
+    "text": "Jumpball"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:58"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122120876",
+   "text": "Dasonte Bowen bad pass\nturnover",
+   "awayScore": 0,
+   "homeScore": 0,
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "type": {
+    "id": "598",
+    "text": "Lost Ball Turnover"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:29"
+   },
+   "team": {
+    "id": "213"
+   }
+  },
+  {
+   "id": "401929289122120880",
+   "text": "ND Okafor Steal.",
+   "awayScore": 0,
+   "homeScore": 0,
+   "scoringPlay": false,
+   "scoreValue": 0,
+   "type": {
+    "id": "607",
+    "text": "Steal"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:29"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122120881",
+   "text": "RJ Johnson misses driving layup",
+   "awayScore": 0,
+   "homeScore": 0,
+   "scoringPlay": false,
+   "scoreValue": 2,
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:24"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122120990",
+   "text": "Dasonte Bowen makes 18-foot pullup jump shot (Ivan Juric assists)",
+   "awayScore": 2,
+   "homeScore": 0,
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "19:02"
+   },
+   "team": {
+    "id": "213"
+   }
+  },
+  {
+   "id": "401929289122121204",
+   "text": "Josh Hubbard makes 25-foot three point step back jumpshot",
+   "awayScore": 2,
+   "homeScore": 3,
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:41"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122121295",
+   "text": "Dasonte Bowen makes 26-foot three point jumper (Josh Reed assists)",
+   "awayScore": 5,
+   "homeScore": 3,
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:17"
+   },
+   "team": {
+    "id": "213"
+   }
+  },
+  {
+   "id": "401929289122121311",
+   "text": "Thomas Bassong makes driving layup",
+   "awayScore": 5,
+   "homeScore": 5,
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "17:02"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122121391",
+   "text": "Ivan Juric makes 25-foot three point jumper (Roko Prkacin assists)",
+   "awayScore": 8,
+   "homeScore": 5,
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "16:30"
+   },
+   "team": {
+    "id": "213"
+   }
+  },
+  {
+   "id": "401929289122121912",
+   "text": "Thomas Bassong makes free throw 1 of 2",
+   "awayScore": 8,
+   "homeScore": 6,
+   "scoringPlay": true,
+   "scoreValue": 1,
+   "type": {
+    "id": "540",
+    "text": "MadeFreeThrow"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "15:33"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122121971",
+   "text": "Tajuan Simpkins makes 24-foot three point jumper (Thomas Bassong assists)",
+   "awayScore": 8,
+   "homeScore": 9,
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "15:12"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122122120",
+   "text": "Jay Rodgers makes driving layup",
+   "awayScore": 10,
+   "homeScore": 9,
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "14:44"
+   },
+   "team": {
+    "id": "213"
+   }
+  },
+  {
+   "id": "401929289122122305",
+   "text": "Tajuan Simpkins makes free throw 1 of 2",
+   "awayScore": 10,
+   "homeScore": 10,
+   "scoringPlay": true,
+   "scoreValue": 1,
+   "type": {
+    "id": "540",
+    "text": "MadeFreeThrow"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "14:10"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122122513",
+   "text": "Tajuan Simpkins makes 24-foot three point jumper (Josh Hubbard assists)",
+   "awayScore": 10,
+   "homeScore": 13,
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "13:29"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122122667",
+   "text": "Brant Byers makes 24-foot three point jumper (Jay Rodgers assists)",
+   "awayScore": 13,
+   "homeScore": 13,
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "12:30"
+   },
+   "team": {
+    "id": "213"
+   }
+  },
+  {
+   "id": "401929289122122712",
+   "text": "Tajuan Simpkins makes 24-foot three point jumper (Jalyn Collingwood assists)",
+   "awayScore": 13,
+   "homeScore": 16,
+   "scoringPlay": true,
+   "scoreValue": 3,
+   "type": {
+    "id": "558",
+    "text": "JumpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "12:16"
+   },
+   "team": {
+    "id": "344"
+   }
+  },
+  {
+   "id": "401929289122122804",
+   "text": "Tim Oboh makes layup (Brant Byers assists)",
+   "awayScore": 15,
+   "homeScore": 16,
+   "scoringPlay": true,
+   "scoreValue": 2,
+   "type": {
+    "id": "572",
+    "text": "LayUpShot"
+   },
+   "period": {
+    "number": 1,
+    "displayValue": "1st Half"
+   },
+   "clock": {
+    "displayValue": "12:09"
+   },
+   "team": {
+    "id": "213"
+   }
+  }
+ ]
+}

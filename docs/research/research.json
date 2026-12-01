@@ -1,0 +1,751 @@
+{
+ "notes": [
+  {
+   "topic": "Spotify Web API for a personal, browser-only LOOI app (Dev Mode, owner Premium), as of 2026-11-30",
+   "facts": [
+    {
+     "claim": "Development Mode rules (blog post of 2026-02-06): the app owner needs Spotify Premium. Each Client ID allows at most 5 authorized users. New Dev Mode apps got these rules from 2026-02-11 and existing apps from 2026-03-09. If the owner's Premium lapses, the app stops working until they resubscribe.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security ; https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide"
+    },
+    {
+     "claim": "Only the app owner needs Premium for Dev Mode access. The authorized test users do not. Separately, the player endpoints themselves still require the controlling user to have Premium.",
+     "confidence": "likely",
+     "source": "Spotify Community moderator in the February 2026 update thread (https://community.spotify.com/t5/Spotify-for-Developers/February-2026-Spotify-for-Developers-update-thread/td-p/7330564); the player reference pages say 'only works for users who have Spotify Premium'"
+    },
+    {
+     "claim": "The Client-ID-per-developer limit started at 1 and was raised to 25 in July 2026. Apps that already exceeded the limits are grandfathered.",
+     "confidence": "likely",
+     "source": "Migration guide (as summarised by the fetch) plus secondary reports"
+    },
+    {
+     "claim": "Search (GET /search) in Dev Mode: the maximum limit dropped from 50 to 10 and the default from 20 to 5. To get more results, paginate with offset.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/documentation/web-api/references/changes/february-2026"
+    },
+    {
+     "claim": "Endpoints removed for new Dev Mode apps in Feb 2026: batch GETs (/tracks, /albums, /artists, /episodes, /shows, /audiobooks, /chapters), /browse/new-releases, /browse/categories, /artists/{id}/top-tracks, /users/{id}, /users/{id}/playlists, POST /users/{id}/playlists, and /markets. The per-type save/remove/contains/follow endpoints were replaced by PUT/DELETE /me/library and GET /me/library/contains, and playlist /tracks routes became /items.",
+     "confidence": "verified-source",
+     "source": "February 2026 changelog and migration guide"
+    },
+    {
+     "claim": "The Feb 2026 changelog's 'still available' list includes every player endpoint LOOI needs: GET/PUT /me/player (state and transfer), /me/player/devices, play, pause, next, previous, volume, seek, currently-playing, GET/POST queue, and recently-played. It also includes GET /me/tracks, GET /me/playlists, GET /playlists/{id}, GET /tracks/{id}, GET /search and GET /me.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/documentation/web-api/references/changes/february-2026"
+    },
+    {
+     "claim": "In Dev Mode, playlist contents (the tracks field, now renamed items) are returned only for playlists the user owns or collaborates on. GET /me no longer returns country, email, product, followers or explicit_content. Track popularity and linked_from were removed.",
+     "confidence": "verified-source",
+     "source": "Migration guide"
+    },
+    {
+     "claim": "The blog's 2026-03-09 update postponed the endpoint restrictions for existing integrations, with no new date given. A newly created app has the restricted endpoint set either way.",
+     "confidence": "verified-source",
+     "source": "Blog post update dated 2026-03-09"
+    },
+    {
+     "claim": "Redirect URIs: HTTPS is required. HTTP is allowed only on the explicit loopback literals 127.0.0.1 and [::1]. 'localhost' is not allowed. Loopback URIs may use dynamic ports, but every other URI must match exactly. These rules apply to apps created from 2025-04-09, and all clients were expected to migrate by Nov 2025.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/documentation/web-api/concepts/redirect_uri"
+    },
+    {
+     "claim": "PKCE flow: GET https://accounts.spotify.com/authorize with code_challenge_method=S256 and a verifier of 43-128 characters. Exchange the code at POST https://accounts.spotify.com/api/token (form-urlencoded) with client_id, code, redirect_uri and code_verifier. No client secret is needed, and refreshing also needs only client_id.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow ; https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens"
+    },
+    {
+     "claim": "Access tokens last 3600 s. A refresh response may or may not include a new refresh_token. If it does, store it and discard the old one, since PKCE refresh tokens are commonly reported to rotate with the old one invalidated. If it doesn't, keep using the existing one.",
+     "confidence": "likely",
+     "source": "Refreshing tokens tutorial (the rotation and invalidation part comes from community experience)"
+    },
+    {
+     "claim": "Refresh tokens now expire 6 months after the user's original authorization, and refreshing does not extend that. This applies to new apps from 2026-06-18 and existing apps from 2026-07-20. On expiry the token endpoint returns 400 {\"error\":\"invalid_grant\"}. The app should discard the token and re-run the auth flow rather than retry. Tokens carry no issue date, so the app must record its own authorization timestamp.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/blog/2026-06-18-refresh-token-expiration"
+    },
+    {
+     "claim": "CORS (probed with curl from Origin https://example.github.io): accounts.spotify.com/api/token preflight returns 204 and reflects the origin, so token exchange and refresh work directly from a static page. api.spotify.com also reflects the origin and allows Authorization and Content-Type. However, api.spotify.com sends no Access-Control-Expose-Headers, so browser JS cannot read the Retry-After header on 429 responses.",
+     "confidence": "verified-source",
+     "source": "curl -X OPTIONS / GET probes run 2026-11-30"
+    },
+    {
+     "claim": "Scopes LOOI needs: user-read-playback-state (state and devices), user-modify-playback-state (play, pause, next, previous, volume, seek, transfer, queue), user-read-currently-playing, playlist-read-private (private playlists in /me/playlists), user-library-read (GET /me/tracks). Add 'streaming' plus user-read-email and user-read-private only if using the Web Playback SDK.",
+     "confidence": "likely",
+     "source": "Endpoint reference pages (devices: user-read-playback-state; play and transfer: user-modify-playback-state); SDK scopes from the SDK tutorial, not re-fetched"
+    },
+    {
+     "claim": "PUT /me/player/play takes an optional ?device_id (otherwise the active device is used) and a body with context_uri (album, artist or playlist) or uris (track URIs), plus offset {position|uri} (album and playlist contexts only) and position_ms. PUT /me/player (transfer) takes device_ids, which must hold exactly one ID (more returns 400), and play:true|false. Both return 204 on success, and order of execution across player calls is not guaranteed.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback ; .../transfer-a-users-playback"
+    },
+    {
+     "claim": "Error bodies carry a reason field. A 404 with reason NO_ACTIVE_DEVICE ('Player command failed: No active device found') means no device is active, and passing an explicit device_id from /me/player/devices usually fixes it. A 403 with reason PREMIUM_REQUIRED means the user lacks Premium. A newer 2026 403 says the app owner lacks Premium. Spotify does not publish an official list of reason values.",
+     "confidence": "likely",
+     "source": "Spotify Community threads, spotify/web-api issue #1325, and the spotify-web-api-java issue #479"
+    },
+    {
+     "claim": "Liked Songs is not a documented context. Officially, you fetch GET /me/tracks (up to 50 per page) and pass track URIs in 'uris'. A recent unofficial report says context_uri spotify:user:<real user id>:collection works with PUT /me/player/play, but spotify:user:me:collection does not resolve.",
+     "confidence": "uncertain",
+     "source": "Community answer on Liked Songs playback; GitHub LargeModGames/spotatui issue #1112"
+    },
+    {
+     "claim": "Since 2024-11-27, apps that are new or in Dev Mode without a pending extension cannot use Related Artists, Recommendations, Audio Features, Audio Analysis, Featured Playlists, Category's Playlists, 30-second preview_url in multi-get responses, or algorithmic and Spotify-owned editorial playlists. These calls return 403. No 2026 reversal was found, and none of them is in the Feb 2026 'still available' list.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/blog/2024-11-27-changes-to-the-web-api"
+    },
+    {
+     "claim": "The Web Playback SDK docs list Chrome, Firefox, Safari and Edge on Android, iOS and desktop. It requires Premium, excluding mobile-only Premium plans. On iOS playback does not auto-start after transfer. Android behaviour depends on Widevine (L1 vs L3 failures reported), and Android WebViews lack a Widevine CDM.",
+     "confidence": "likely",
+     "source": "https://developer.spotify.com/documentation/web-playback-sdk ; Spotify Community 'Web Playback SDK no longer works on Android' thread"
+    },
+    {
+     "claim": "Web Playback SDK audio cannot practically be analysed with Web Audio. It plays EME/Widevine-protected streams inside a cross-origin iframe with no exposed media element, and Chrome outputs silence for protected media routed into Web Audio. For beat-reactive faces, use mic input or progress_ms timing instead.",
+     "confidence": "likely",
+     "source": "Inference from the EME design and the SDK iframe requirement ('encrypted-media'); not stated by Spotify"
+    },
+    {
+     "claim": "Rate limits are counted over a rolling 30-second window. Dev Mode limits are much lower than extended quota, and exceeding them returns 429 with Retry-After in seconds. Spotify publishes no numeric limits.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/documentation/web-api/concepts/rate-limits"
+    },
+    {
+     "claim": "/me/player/devices returns only Spotify Connect devices: 'Some device models are not supported and will not be listed'. Device objects include is_restricted (if true, no Web API commands are accepted) and supports_volume.",
+     "confidence": "verified-source",
+     "source": "https://developer.spotify.com/documentation/web-api/reference/get-a-users-available-devices"
+    },
+    {
+     "claim": "Google Nest and Chromecast (Google Cast) speakers generally do NOT appear in /me/player/devices while idle, because they advertise _googlecast rather than _spotify-connect and need a Cast sender to launch Spotify first. They appear only while a Cast session is active. Waking them through the Web API is reported to fail with 403.",
+     "confidence": "likely",
+     "source": "spotify/web-api issues #787 and #834; Home Assistant issue #38095; GitHub project spikes"
+    },
+    {
+     "claim": "Amazon Echo devices with Spotify linked act as Spotify Connect endpoints and typically appear in /me/player/devices as type 'Speaker', often only after recent use or wake. Reliability is inconsistent, and no official source was found.",
+     "confidence": "uncertain",
+     "source": "Community anecdotes only"
+    }
+   ],
+   "design_implications": [
+    "Register a single Dev Mode app owned by the Premium user, with redirect URI https://<user>.github.io/<repo>/ (exact match including trailing slash or path). For local testing, register http://127.0.0.1:<port>/ and never use localhost.",
+    "Implement PKCE fully client-side: generate the verifier with crypto.getRandomValues and the challenge with crypto.subtle SHA-256 base64url, keep the verifier in sessionStorage across the redirect, and call accounts.spotify.com/api/token directly (CORS confirmed). No backend and no client secret are needed.",
+    "Store access_token, expires_at, refresh_token and authorized_at in localStorage. Refresh about 60 s before expiry. Always overwrite the refresh_token when the response includes a new one, and guard against concurrent refreshes with a single in-flight promise because rotation can invalidate the old token. On invalid_grant, clear the tokens and show a 'Reconnect Spotify' prompt. Warn the user as 6 months since authorized_at approaches.",
+    "Request scopes: user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private user-library-read. Add streaming user-read-email user-read-private only if experimenting with the Web Playback SDK.",
+    "Player flow: GET /me/player/devices, pick a device (prefer is_active, skip is_restricted), then PUT /me/player/play?device_id=… On a 404 with reason NO_ACTIVE_DEVICE, list devices again, transfer with play:true, and tell the user to open Spotify if the list is empty. On a 403, read reason and message to distinguish user-Premium from owner-Premium problems.",
+    "Liked Songs: by default, fetch /me/tracks in pages of 50 and play via uris (cap the list, e.g. 50-100 URIs). Optionally try context_uri spotify:user:<id>:collection, with the id from GET /me, and fall back to uris on error.",
+    "Because Retry-After is not CORS-exposed, handle 429 with your own exponential backoff (e.g. 2s, 4s, 8s up to 30s). Poll currently-playing sparingly (about every 3-5 s while visible, paused when the tab is hidden) to stay within Dev Mode limits.",
+    "Do not depend on audio-features, audio-analysis, recommendations, related artists, browse or featured playlists, artist top-tracks, or batch GETs. Drive face and dance animation from the mic via getUserMedia plus an AnalyserNode, or from progress_ms and duration_ms, not from Spotify audio data.",
+    "Keep search UI to 10 results per page using offset. Spotify editorial and algorithmic playlists may be missing or have unreadable contents, though the user's own playlists work.",
+    "Treat the Web Playback SDK as optional. Default to controlling the Spotify app on the phone or a Connect speaker. Audio from the SDK cannot feed Web Audio, and Android Widevine issues make the SDK unreliable on phones.",
+    "For speakers: Echo may show up as a Connect device, but Nest and Cast speakers usually won't unless already casting. The UI should explain 'start playback on the speaker from the Spotify app first' when a device is missing."
+   ],
+   "open_questions": [
+    "Has Spotify set a new date for applying the Feb 2026 endpoint restrictions to existing (pre-Feb-11) Dev Mode apps? None was found as of Nov 2026.",
+    "Does spotify:user:<id>:collection still work as a context_uri for a Dev Mode app created after Feb 2026? It needs a live test.",
+    "Does PKCE refresh always rotate the refresh token and immediately invalidate the old one? The official docs only say a new one 'might' be returned.",
+    "Does the Web Playback SDK work on the specific Android phone and Chrome version, given its Widevine L1/L3 level? It needs a device test.",
+    "Do Echo devices appear reliably in /me/player/devices for this user's account and region? It needs a live test."
+   ]
+  },
+  {
+   "topic": "Live sports data (Eagles NFL + Penn State) for a browser-only LOOI robot app, with auto-cheer on scores, plus an optional Cloudflare Worker and ntfy alert path",
+   "facts": [
+    {
+     "claim": "ESPN team ids: Philadelphia Eagles = 21 (abbr PHI; /football/nfl/teams/phi also resolves). Penn State = 213 (abbr PSU) and the same id 213 is used for mens-college-basketball ('Penn State Nittany Lions'), womens-college-basketball ('Penn State Lady Lions') and mens-college-hockey. /basketball/mens-college-basketball/teams/psu returned {} (empty), so use the numeric id for college sports. Team colors: PHI color 06424d, PSU color 061440. Logos: https://a.espncdn.com/i/teamlogos/nfl/500/phi.png and https://a.espncdn.com/i/teamlogos/ncaa/500/213.png",
+     "confidence": "verified-source",
+     "source": "curl site.api.espn.com/apis/site/v2/sports/{football/nfl|football/college-football|basketball/mens-college-basketball|basketball/womens-college-basketball|hockey/mens-college-hockey}/teams/{id}, 2026-11-30"
+    },
+    {
+     "claim": "CORS: the scoreboard (NFL and CFB), /summary?event=ID and /teams/21/schedule all return 'Access-Control-Allow-Origin: *' for Origin https://example.github.io, so the phone can call them straight from fetch() with no proxy. Cache-Control max-age was 1-10 s (NFL scoreboard 1, CFB scoreboard 5, summary 2, schedule 10).",
+     "confidence": "verified-source",
+     "source": "curl -sI -H 'Origin: https://example.github.io' on each endpoint, 2026-11-30"
+    },
+    {
+     "claim": "Scoreboard JSON paths: events[].id, events[].shortName ('PHI @ DAL'), events[].date (ISO UTC). Status is at events[].status.type.state ('pre' | 'in' | 'post'), plus .type.name (STATUS_SCHEDULED / STATUS_FINAL ...), .type.completed (bool), .type.shortDetail ('11/30 - 8:15 PM EST', 'Final', 'Final/OT'), events[].status.period (int; 5 = OT) and events[].status.displayClock ('0:00'). The same block is mirrored at events[].competitions[0].status.",
+     "confidence": "verified-source",
+     "source": "curl .../football/nfl/scoreboard (season 2026, week 12)"
+    },
+    {
+     "claim": "Scoreboard competitors are at events[].competitions[0].competitors[] with fields .team.id, .team.abbreviation, .team.displayName, .homeAway ('home'/'away'), .winner (bool, present once the game is final) and .score. On the scoreboard .score is a STRING ('39'). In /teams/{id}/schedule, .score is an OBJECT {value: 27.0, displayValue: '27'}. Normalize both.",
+     "confidence": "verified-source",
+     "source": "curl nfl/scoreboard and college-football/teams/213/schedule"
+    },
+    {
+     "claim": "/summary?event=ID top-level keys: boxscore, drives, scoringPlays, header, winprobability, leaders, gameInfo, news, and others. Each scoringPlays[] item has: id, type.text ('Rushing Touchdown', 'Passing Touchdown', 'Blocked Punt Touchdown', 'Field Goal Good' observed), type.abbreviation ('TD' / 'FG'), scoringType.{name: 'touchdown' | 'field-goal', displayName: 'Touchdown' | 'Field Goal', abbreviation}, text (e.g. 'Ryan Barker 31 Yd Field Goal'), awayScore / homeScore (numbers after the play), period.number, clock.{value (seconds), displayValue '0:02'}, and team.{id, abbreviation, displayName, logo}. Status in the summary is header.competitions[0].status.type.state.",
+     "confidence": "verified-source",
+     "source": "curl nfl/summary?event=401873080 (PHI 39-38 at DAL) and college-football/summary?event=401858539 (PSU 27-26 at MD)"
+    },
+    {
+     "claim": "Safety, two-point, and defensive-score values were not seen in the samples. Based on the pattern, a safety is likely scoringType.name 'safety' with type.text 'Safety', but this is not verified. Keying on scoringType.name, and falling back to the score delta (6/7/8 = TD, 3 = FG, 2 = safety or 2-pt), is the robust approach.",
+     "confidence": "uncertain",
+     "source": "inference from observed samples"
+    },
+    {
+     "claim": "situation (with lastPlay) is NOT on the scoreboard when no game is live. All events were pre/post at check time and competitions[0] had no 'situation' key. Community code reports that during live NFL/CFB games, competitions[0].situation includes lastPlay.{id, text, type.text, team.id, scoreValue}, down, distance, yardLine, downDistanceText, possession (sometimes missing), isRedZone, homeTimeouts, awayTimeouts. Treat every field as optional.",
+     "confidence": "likely",
+     "source": "community docs/PRs (thomaswildetech.com ESPN JSON views, Home Assistant NFL sensor thread, GitHub PRs); not verifiable live on 2026-11-30 21:55 UTC"
+    },
+    {
+     "claim": "Scoreboard query params: ?dates=YYYYMMDD works. The college-football scoreboard for 2026-11-28 returned 53 events with PSU included both by default and with &groups=80 (FBS). For other PSU sports or quiet days, /teams/213/schedule is the more reliable way to find the current event id. The schedule shows season {year:2026,type:2}, 12 events.",
+     "confidence": "verified-source",
+     "source": "curl college-football/scoreboard?dates=20261128[&groups=80&limit=300], teams/213/schedule"
+    },
+    {
+     "claim": "Team objects include nextEvent[] (e.g. PSU MBB: 'UAlbany Great Danes at Penn State Nittany Lions'; PSU hockey: 'Penn State Nittany Lions at Army Black Knights'). This makes it cheap to find the next game per sport.",
+     "confidence": "verified-source",
+     "source": "curl .../teams/213 for basketball and hockey, 2026-11-30"
+    },
+    {
+     "claim": "The ESPN site API is undocumented and unofficial. ESPN stopped issuing public API keys in 2014. It has no SLA, no published rate limits, and its schema can change without notice. Third-party reports say heavy or abusive traffic can be blocked. Common guidance is to poll every 10-30 s during live games.",
+     "confidence": "likely",
+     "source": "sportsapis.dev/espn-api, zuplo.com ESPN hidden API guide, gist akeaswaran ESPN hidden API docs"
+    },
+    {
+     "claim": "Legal status: ESPN falls under Disney's Terms of Use, which (2020 US text) bar accessing, monitoring or copying Disney Products 'using a robot, spider, scraper or other automated means' without written permission, and limit use to personal, noncommercial purposes. No ESPN-specific permission covers these JSON endpoints. Personal low-volume use is a gray area that is widely tolerated in practice, but it is not licensed. Not legal advice.",
+     "confidence": "likely",
+     "source": "disneytermsofuse.com/english/ (2020 PDF copy), crawlora.net/blog/how-to-scrape-espn"
+    },
+    {
+     "claim": "TheSportsDB: the free shared key '123' is limited to 30 req/min and most queries are limited. Premium 'Single Developer' is $9/mo with '2 min livescore (Soccer, NFL, NBA, MLB, NHL)' and 100 req/min. Small Business is $20/mo at 120 req/min. NCAA livescore is NOT listed. The v1 endpoint returns Access-Control-Allow-Origin: *.",
+     "confidence": "verified-source",
+     "source": "https://www.thesportsdb.com/pricing (fetched 2026-11-30); curl CORS on /api/v1/json/123/eventslast.php"
+    },
+    {
+     "claim": "API-Sports (API-American-Football) covers NFL and NCAA with games, game events, stats and standings. The free plan is 100 requests/day per API, reset at 00:00 UTC, and is permanent. Paid plans start around $10-19/mo (sources disagree). Every request needs a key header (x-apisports-key), so a browser app would expose the key. Live-in-game latency for American football is not confirmed.",
+     "confidence": "likely",
+     "source": "https://api-sports.io/sports/nfl, apisports.net review; curl to v1.american-football.api-sports.io returned 403 without key"
+    },
+    {
+     "claim": "balldontlie: Free $0 at 5 req/min, ALL-STAR $9.99/mo per league at 60 req/min, GOAT $39.99/mo per league at 600 req/min, ALL-ACCESS $299.99/mo. It offers a 7-day GOAT trial and covers NFL and NCAAF. For NCAAF the Free tier excludes Games (only conferences/teams/players/standings), so live scores need ALL-STAR or higher. /ncaaf/v1/plays has scoring_play, score_value, home_score, away_score, period and clock. The API reflects the request Origin in CORS but needs an Authorization key.",
+     "confidence": "verified-source",
+     "source": "https://www.balldontlie.io/ and https://ncaaf.balldontlie.io/ (fetched 2026-11-30); curl api.balldontlie.io/ncaaf/v1/teams -> 401 with access-control-allow-origin echoed"
+    },
+    {
+     "claim": "SportsDataIO's free trial returns scrambled scores and stats (randomly adjusted 5-20%), so it is unusable for real cheering. Real data is paid and quote-based. MySportsFeeds is free or discounted for non-commercial personal use for NFL/MLB/NBA/NHL (no redistribution) with a 14-day trial, but no college football was found, and live access terms need contacting the vendor. Sportradar trials are developer or evaluation only and not meant for ongoing personal use (not re-verified).",
+     "confidence": "likely",
+     "source": "sportsdata.io/help/scrambled-data, sportsdata.io/free-trial, mysportsfeeds.com/feed-pricing"
+    },
+    {
+     "claim": "Cloudflare Workers Free plan: 5 Cron Triggers per account (Paid: 1,000), 100,000 requests/day (reset midnight UTC, Error 1027 when exceeded), 50 subrequests per invocation, 10 ms CPU per HTTP request and per cron invocation, and 15 min max wall time per cron invocation. Cron syntax has 1-minute minimum granularity ('* * * * *'). Trigger changes take up to 15 min to propagate.",
+     "confidence": "verified-source",
+     "source": "https://developers.cloudflare.com/workers/platform/limits/ and /workers/configuration/cron-triggers/ (index.md fetched 2026-11-30)"
+    },
+    {
+     "claim": "ntfy.sh (public, no account): publish with HTTP PUT/POST to https://ntfy.sh/<topic>, and the topic name acts as the password. Limits on ntfy.sh: 250 messages/day, a request bucket of 60 that refills 1 per 5 s per visitor (keyed by IP), message size 4,096 bytes, title 1 KB, tags 512 B, attachments 2 MB. CORS preflight returns Access-Control-Allow-Origin: *. The Android ntfy app subscribes to the topic and shows push notifications.",
+     "confidence": "verified-source",
+     "source": "docs.ntfy.sh/publish/ Limitations table (github binwiederhier/ntfy docs/publish.md); curl -X OPTIONS https://ntfy.sh/"
+    },
+    {
+     "claim": "ntfy rate limiting is per visitor IP. Requests from Cloudflare Workers egress from shared Cloudflare IPs, so anonymous publishes from a Worker could share quota with other users or hit 429. Passing a free ntfy account token, or keeping alert volume low, mitigates this.",
+     "confidence": "uncertain",
+     "source": "inference from ntfy per-visitor limits plus a May 2026 report of IP-based quota (lucstechblog)"
+    }
+   ],
+   "design_implications": [
+    "PRIMARY: use the ESPN site API directly from the browser. It is keyless with CORS *, covers NFL and every Penn State sport, and has event-level scoringPlays. It is the only option that needs no secret key in a static GitHub Pages app. Wrap it in one adapter module (espn.js) that normalizes scores (string vs {value}) and tolerates missing fields, so a schema change breaks only one file.",
+    "FALLBACK: TheSportsDB with free key '123' (CORS *) for schedules, next/last results and final scores when ESPN fails or changes shape. Its live NFL scores need the $9/mo premium key at about 2-minute latency, and NCAA live is not offered. Do not pick a keyed API (API-Sports, balldontlie) for browser-direct use unless a Worker proxy holds the key.",
+    "Polling plan: use /teams/{id} nextEvent or /teams/{id}/schedule hourly to find the next game. From about 15 min before kickoff, poll the scoreboard (or /summary?event=ID) every 15-30 s while state=='in', drop to off once state=='post', and pause when document.hidden unless robot mode needs it. Keep total volume low because the API is unofficial and gray under Disney's terms.",
+    "Score-event detection: diff on each poll. The primary trigger is a change in our team's competitor score. Then fetch /summary and take scoringPlays not yet seen (by scoringPlay.id, persisted in localStorage per event id) to get type (TD/FG/safety), text and clock for the speech line. Classify by scoringType.name with a points-delta fallback (6-8 = TD, 3 = FG, 2 = safety or 2-pt, 1 = PAT). Cheer only when the team.id matches 21 or 213. Optionally react sadly to opponent scores and celebrate on winner==true at 'post'.",
+    "Guard against double cheers and stale data: dedupe by play id. Ignore score decreases (corrections) and mid-poll reloads, and treat isRedZone and lastPlay as optional hints (pre-score 'red zone' excitement only when down>0 and possession are present).",
+    "Delay note: ESPN data lags TV by several seconds to tens of seconds, and TV/streams themselves lag. Accept that the robot may cheer slightly before or after the viewer sees the play, or add a user-tunable 'spoiler delay'.",
+    "Optional background alerts: one Cloudflare Worker with a single '* * * * *' cron uses 1 of 5 free triggers and about 1,440 invocations/day, well under 100k. Gate work on game windows, keep parsing within 10 ms CPU (fetch the scoreboard, not the 600 KB summary, unless a score changed), store last seen scores in KV, and POST to ntfy.sh/<long-random-topic> on change. The topic name is the only secret, so generate a long random one and keep it out of the public repo.",
+    "Keep the ntfy topic and any keys out of the GitHub Pages source. Configure the topic in the Worker as an env var/secret. In the browser app, store user-entered values only in localStorage."
+   ],
+   "open_questions": [
+    "Exact live-game shape of competitions[0].situation (lastPlay fields, possession presence) could not be captured, since no football was live at check time. Capture one live payload, e.g. during CAR@TB (event 401873094, 8:15 PM EST 2026-11-30), before finalizing the parser.",
+    "Exact type.text and scoringType.name values for safeties, defensive 2-pt returns and pick-sixes/fumble-return TDs are not yet observed.",
+    "Whether ESPN blocks or throttles mobile-browser polling at 15 s over a full game day (no published limit).",
+    "Cloudflare egress IPs sharing ntfy.sh anonymous quota is unconfirmed. Test, or create a free ntfy account token.",
+    "API-Sports American football live latency, and whether its NCAA coverage includes all FBS games in real time, are unverified. Sportradar trial terms were not re-checked for 2026."
+   ]
+  },
+  {
+   "topic": "Home Assistant (2026) access from a cross-origin static browser app (GitHub Pages) for LOOI: auth, CORS, REST/WS APIs, Alexa/Google speakers, remote access",
+   "facts": [
+    {
+     "claim": "HA OAuth2 flow: client_id is the app's URL (e.g. https://<user>.github.io/looi/). By default redirect_uri must have the same host and port as client_id; otherwise it must be declared via <link rel=\"redirect_uri\"> in the first 10 KB of the client_id page, or in a JSON metadata document. GET /auth/authorize?client_id&redirect_uri&state, with optional PKCE (S256 only, and recommended). The redirect returns code+state. Then POST form-encoded to /auth/token with grant_type=authorization_code, code, client_id (+code_verifier). The response has access_token, expires_in (1800 in the example), refresh_token, token_type=Bearer.",
+     "confidence": "verified-source",
+     "source": "https://contributors.home-assistant.io/core/internals/auth-api/ (developers.home-assistant.io/docs/auth_api redirects here)"
+    },
+    {
+     "claim": "The refresh call is grant_type=refresh_token with refresh_token+client_id. A refresh token expires after 90 days without use. Revoke with POST token to /auth/revoke, which always returns 200. Long-lived tokens last 10 years and are created on the profile Security tab or over WS auth/long_lived_access_token.",
+     "confidence": "verified-source",
+     "source": "https://contributors.home-assistant.io/core/internals/auth-api/"
+    },
+    {
+     "claim": "CORS, from the core source (dev branch): views with cors_allowed=True get allow-all CORS (origin \"*\"). These are /auth/token (TokenView), /auth/revoke, the login-flow views and the /.well-known/oauth-authorization-server and oauth-protected-resource views. All other views, including every /api/* REST endpoint (default cors_allowed=False), get CORS only for origins in cors_allowed_origins. So the OAuth code exchange and refresh work from any https origin with no HA config change, but REST /api/* calls from GitHub Pages need the origin added.",
+     "confidence": "verified-source",
+     "source": "github.com/home-assistant/core dev: homeassistant/helpers/http.py lines ~139-217; components/http/cors.py; components/auth/__init__.py (TokenView, RevokeTokenView cors_allowed=True); components/auth/login_flow.py"
+    },
+    {
+     "claim": "Allowed CORS request headers are Origin, Accept, X-HA-Device-ID (HTTP_HEADER_HA_DEVICE_ID), X-Requested-With, Content-Type and Authorization, with all methods allowed. Bearer-token fetches with a JSON body are fine; custom headers will fail preflight.",
+     "confidence": "verified-source",
+     "source": "homeassistant/components/http/cors.py ALLOWED_CORS_HEADERS"
+    },
+    {
+     "claim": "The WebSocket API (/api/websocket) does no Origin check (grep for 'origin' in websocket_api/http.py finds nothing), and browsers do not apply CORS to WebSockets. A GitHub Pages app can use OAuth tokens + WebSocket with zero HA-side CORS config. This is how home-assistant-js-websocket and cast.home-assistant.io work.",
+     "confidence": "likely",
+     "source": "homeassistant/components/websocket_api/http.py (absence of origin check); home-assistant-js-websocket README"
+    },
+    {
+     "claim": "DEFAULT_CORS = [\"https://cast.home-assistant.io\"] (comment: 'Cast to be able to load custom cards'). Issue #178610 reports that since 2026.8 this origin is re-added even after the user removes it. The bot closed the issue as not planned on 2026-11-15.",
+     "confidence": "verified-source",
+     "source": "homeassistant/components/http/const.py line 66; https://github.com/home-assistant/core/issues/178610"
+    },
+    {
+     "claim": "Since HA 2026.8 the HTTP integration is configured in the UI under Settings > System > Network > HTTP server > More options > 'CORS allowed origins', no longer in configuration.yaml. Existing http: YAML is auto-imported on first start and a repair asks the user to remove it. Origins must include the scheme and no trailing slash (e.g. https://<user>.github.io). Network changes need confirmation within 5 minutes or HA reverts them.",
+     "confidence": "verified-source",
+     "source": "https://www.home-assistant.io/integrations/http/ ; https://www.home-assistant.io/blog/2026/08/05/release-20268/ ; contributors.home-assistant.io PR #124"
+    },
+    {
+     "claim": "HA 2026.8: new Home Assistant OS installs default to port 80 instead of 8123, while existing installs keep their port. The app must not hardcode :8123.",
+     "confidence": "verified-source",
+     "source": "https://www.home-assistant.io/blog/2026/08/05/release-20268/"
+    },
+    {
+     "claim": "home-assistant-js-websocket getAuth({hassUrl}) implements this flow. clientId defaults to the current page's domain, redirectUrl defaults to the current page, and saveTokens/loadTokens handle persistence. The README says to prefer getAuth over long-lived tokens in browsers; createLongLivedTokenAuth is the fallback. Latest npm is 9.9.0 (2026-11-19, under 2 weeks old); 9.8.1 is from 2026-10-29. The ESM build is at cdn.jsdelivr.net/npm/home-assistant-js-websocket@9.8.1/dist/index.js with relative .js imports and ACAO:*, so it loads with no build step.",
+     "confidence": "verified-source",
+     "source": "https://github.com/home-assistant/home-assistant-js-websocket README; registry.npmjs.org; curl -I to jsdelivr"
+    },
+    {
+     "claim": "REST endpoints (Authorization: Bearer): GET /api/, /api/config, /api/states, /api/states/<entity_id>, /api/services; POST /api/services/<domain>/<service> (append ?return_response for actions that return data, which gives 400 if misused); POST /api/template with {\"template\": ...} returns plain text; POST /api/intent/handle; GET /api/calendars, /api/history, /api/logbook.",
+     "confidence": "verified-source",
+     "source": "https://github.com/home-assistant/developers.home-assistant/blob/master/docs/api/rest.md"
+    },
+    {
+     "claim": "POST /api/template, POST /api/events/<type> and the /api/stream event stream are @require_admin. Non-admin users get 401/403 for area templates. States and service calls don't require admin.",
+     "confidence": "verified-source",
+     "source": "homeassistant/components/api/__init__.py (APITemplateView @require_admin)"
+    },
+    {
+     "claim": "light.turn_on fields: brightness (0-255), brightness_pct (0-100), brightness_step / brightness_step_pct, color_temp_kelvin, rgb_color [r,g,b], rgbw_color, rgbww_color, hs_color, xy_color, color_name, white, transition, effect, flash (short/long), profile. Targets: entity_id, device_id, area_id, floor_id, label_id. The old mired 'color_temp' and 'kelvin' params are not documented any more, so use color_temp_kelvin.",
+     "confidence": "verified-source",
+     "source": "https://www.home-assistant.io/actions/light.turn_on/ ; core light/services.yaml (dev)"
+    },
+    {
+     "claim": "Scenes and scripts are called as actions: scene.turn_on {entity_id: scene.x}, script.turn_on {entity_id} or script.<name> directly. Area lookup works through template functions areas(), area_name(), area_entities('kitchen') on /api/template, or over WS with config/area_registry/list plus the entity/device registry lists.",
+     "confidence": "likely",
+     "source": "core components/config/area_registry.py (config/area_registry/list); HA templating docs"
+    },
+    {
+     "claim": "WebSocket API: auth phase (auth_required -> {type:auth, access_token} -> auth_ok/auth_invalid), then id-numbered commands: get_states, get_config, get_services, call_service (domain, service, service_data, target, optional return_response), subscribe_events (state_changed), subscribe_trigger, fire_event, render_template (admin). It pushes real-time state, which suits a robot face.",
+     "confidence": "verified-source",
+     "source": "https://github.com/home-assistant/developers.home-assistant/blob/master/docs/api/websocket.md"
+    },
+    {
+     "claim": "Google Cast integration (official, core) creates media_player entities for Chromecast/Nest/Google Home speakers, found via mDNS on the same subnet or via 'Known hosts'. It supports media_player.play_media (HTTP(S) URLs, or media_content_type 'cast' with app_name/media_id), standard volume_set/mute, and the tts.speak target. HA Cast dashboards (cast.show_lovelace_view) need HTTPS (Nabu Casa or external_url). Chromecasts use Google DNS, so .local media URLs fail.",
+     "confidence": "verified-source",
+     "source": "https://www.home-assistant.io/integrations/cast/"
+    },
+    {
+     "claim": "Official 'Alexa Devices' core integration (since HA 2025.6, cloud polling) logs in with Amazon email + password + an authenticator-app OTP, and app-based 2FA is required. It provides notify Speak/Announce entities (via notify.send_message), a media_player, Echo Glow light only, buttons to run Alexa routines, DND switch, to-do lists, sensors, and actions alexa_devices.send_text_command / send_sound / send_info_skill. Amazon rate-limits multi-device notifications.",
+     "confidence": "verified-source",
+     "source": "https://www.home-assistant.io/integrations/alexa_devices/"
+    },
+    {
+     "claim": "Alexa Media Player (alandtse) is an unofficial HACS custom integration that uses the unofficial Alexa API and needs the authenticator-app setup secret. Its README warns 'Amazon may cut off access at anytime'. It still offers media_player/notify/announce, and its optional extended discovery can see Alexa-linked lights/plugs/sensors. It was still active in 2026, but the official Alexa Devices integration now covers most speaker use cases.",
+     "confidence": "verified-source",
+     "source": "https://github.com/alandtse/alexa_media_player"
+    },
+    {
+     "claim": "Lights linked only in the Alexa or Google Home apps are generally not exposed to HA. The Alexa Smart Home skill and Google Assistant integrations go the other way: they expose HA entities to Alexa/Google. The supported path is to add the light brand's own HA integration (Hue, LIFX, TP-Link, Tuya, etc.) or share Matter devices to HA through Matter multi-admin. Workarounds: alexa_devices.send_text_command ('turn on kitchen light'), Alexa routine buttons, or google_assistant_sdk.send_text_command.",
+     "confidence": "likely",
+     "source": "alexa_devices and google_assistant_sdk integration docs; HA google_assistant/alexa integration docs (direction)"
+    },
+    {
+     "claim": "Google Assistant SDK integration: send_text_command and a broadcast notify. It needs your own Google Cloud project, a Web OAuth client and a published app (otherwise credentials expire every 7 days). Known limits: text responses are no longer returned, routines don't work, voice-match commands fail, and most media playback fails.",
+     "confidence": "verified-source",
+     "source": "https://www.home-assistant.io/integrations/google_assistant_sdk/"
+    },
+    {
+     "claim": "Nabu Casa subscription: US$6.50/month or $65/year (tax excluded), with a 31-day trial and no card required. It includes remote access, Alexa/Google voice control, cloud STT/TTS and offsite backups. 'On December 2nd, Home Assistant Cloud becomes Home Assistant Link' (the 2026.12 release), and it isn't confirmed whether *.ui.nabu.casa URLs change.",
+     "confidence": "verified-source",
+     "source": "https://www.nabucasa.com/link/"
+    },
+    {
+     "claim": "Nabu Casa remote UI is a TLS (SNI) passthrough to the local HA instance, so HA itself serves the response and applies its own CORS settings. cors_allowed_origins should therefore apply on the *.ui.nabu.casa URL too.",
+     "confidence": "likely",
+     "source": "Architecture inference (Nabu Casa SniTun end-to-end design); not confirmed on a current Nabu Casa page (support site returned 403)"
+    },
+    {
+     "claim": "Tailscale alternative: the phone runs the Tailscale app, and HA is reached over the tailnet. Tailscale Serve / HTTPS certificates give a valid https://<host>.<tailnet>.ts.net URL, which avoids mixed content. The free Personal plan covers up to 100 devices (user limit not re-verified for 2026). Cloudflare Tunnel is also free but needs a domain; behind a proxy HA needs use_x_forwarded_for + trusted_proxies (now UI settings).",
+     "confidence": "likely",
+     "source": "Tailscale docs (general knowledge); https://www.home-assistant.io/integrations/http/ reverse proxy section"
+    },
+    {
+     "claim": "Mixed content: an https GitHub Pages page cannot fetch http:// or open ws:// to a plain-HTTP HA (e.g. http://192.168.1.x:8123). Chrome's Local Network Access (permission prompt since Chrome 142, secure context only) exempts permission-gated fetch() to private IP literals, .local names or fetch with targetAddressSpace:'local' from mixed-content blocking. WebSocket was not gated or exempt in the original LNA design, and its 2026 status on Android Chrome is unclear.",
+     "confidence": "uncertain",
+     "source": "https://developer.chrome.com/blog/local-network-access"
+    }
+   ],
+   "design_implications": [
+    "Use the OAuth flow, not a pasted long-lived token, as the default. Set client_id = the GitHub Pages app URL (e.g. https://<user>.github.io/looi/) and redirect_uri = the same page, so no <link rel=redirect_uri> is needed. Use PKCE S256. Load home-assistant-js-websocket 9.8.1 as an ES module from jsdelivr, then call getAuth({hassUrl, saveTokens, loadTokens}) followed by createConnection. Keep the long-lived-token entry field as a fallback.",
+    "Prefer WebSocket over REST for everything (states, subscribe_events, call_service). WS plus /auth/token need NO cors_allowed_origins change. REST /api/* needs the user to add https://<user>.github.io (no trailing slash) under Settings > System > Network > HTTP server > More options > CORS allowed origins on 2026.8+, or in the http: YAML on older versions. Detect the CORS failure and show those exact steps.",
+    "Store tokens in localStorage (per-origin) inside try/catch. Handle refresh failure or ERR_INVALID_AUTH by clearing tokens and re-running getAuth. Refresh tokens die after 90 days unused. Offer a 'Log out' that POSTs to /auth/revoke.",
+    "Require an https HA URL (Nabu Casa *.ui.nabu.casa, a Tailscale *.ts.net HTTPS cert, or a reverse proxy with a real cert). Warn when the user enters an http:// URL, because ws:// from GitHub Pages will be blocked as mixed content. Don't assume port 8123: new HAOS installs default to 80/443.",
+    "Area queries: /api/template and render_template are admin-only, so for non-admin users build the area map from WS config/area_registry/list plus the entity/device registries. Alternatively, call actions with target: {area_id} directly.",
+    "Light commands: use light.turn_on with brightness_pct, rgb_color, color_temp_kelvin and transition. Never send the legacy color_temp (mireds) or kelvin params. Read supported_color_modes and min/max_color_temp_kelvin from state attributes before sending colour or colour-temperature values.",
+    "Speakers: for Google/Nest, target the media_player.* entities from the Cast integration (volume_set, play_media, tts.speak). For Echo, use notify.send_message to the Alexa Devices Speak/Announce entities, or alexa_devices.send_text_command. Discover these by entity domain/integration rather than hardcoding.",
+    "Explain in the UI that lights linked only in the Alexa or Google Home app aren't directly visible. Guide the user to add the brand's HA integration or share via Matter. Offer an optional 'ask Alexa to do it' fallback via alexa_devices.send_text_command.",
+    "Never ask for Amazon or Google credentials in LOOI. All brand logins happen inside HA's own config flows."
+   ],
+   "open_questions": [
+    "Does Chrome on Android (2026, Chrome 14x-15x) gate or exempt ws:// or wss:// to private IPs under Local Network Access? Needs a real-device test.",
+    "Will the Dec 2 2026 rename to Home Assistant Link change remote URLs (*.ui.nabu.casa) or the remote-UI architecture?",
+    "Whether core PR #188396 (adding the HA-Frontend-Base header to the CORS allowlist) has merged. The dev-branch ALLOWED_CORS_HEADERS did not include it at check time.",
+    "Is WS config/area_registry/list admin-only? Verify with a non-admin user token.",
+    "Exact 2026 Tailscale free-plan user and device limits."
+   ]
+  },
+  {
+   "topic": "Monitoring a Klipper/Moonraker 3D printer and its webcam from an HTTPS GitHub Pages app in Chrome on Android, including Local Network Access, failure detection and Groq vision (as of 2026-11-30)",
+   "facts": [
+    {
+     "claim": "Moonraker HTTP responses are wrapped as {\"result\": <data>}. For GET /printer/objects/query?print_stats&display_status&extruder&heater_bed&virtual_sdcard the data sits at result.status.<object>.<field>, next to result.eventtime. A bare object name returns all its fields, and ?extruder=temperature,target limits the fields. Objects or fields that don't exist are left out silently, with no error.",
+     "confidence": "verified-source",
+     "source": "https://moonraker.readthedocs.io/en/latest/external_api/introduction/ and https://moonraker.readthedocs.io/en/latest/external_api/printer/"
+    },
+    {
+     "claim": "print_stats.state can be standby, printing, paused, complete, error or cancelled. print_stats also has filename, total_duration, print_duration (seconds), filament_used, message, and info.current_layer / info.total_layer (filled only if the slicer or macros call SET_PRINT_STATS_INFO).",
+     "confidence": "verified-source",
+     "source": "https://moonraker.readthedocs.io/en/latest/printer_objects/ and https://www.klipper3d.org/Status_Reference.html"
+    },
+    {
+     "claim": "display_status.progress (0.0-1.0) uses the last M73 value and falls back to virtual_sdcard.progress, which is estimated from file position. display_status exists only when printer.cfg has [display] or [display_status]; Mainsail and Fluidd configs usually include it. virtual_sdcard needs [virtual_sdcard] and provides is_active, progress, file_path, file_position and file_size.",
+     "confidence": "verified-source",
+     "source": "https://moonraker.readthedocs.io/en/latest/printer_objects/"
+    },
+    {
+     "claim": "extruder and heater_bed each provide temperature, target and power (0-1). Extra extruders are named extruder1, extruder2 and so on.",
+     "confidence": "verified-source",
+     "source": "https://www.klipper3d.org/Status_Reference.html"
+    },
+    {
+     "claim": "GET /server/webcams/list returns result.webcams[], each with name, service (e.g. mjpegstreamer), enabled, stream_url, snapshot_url (absolute or relative to Moonraker's host; empty string if there is no snapshot), flip_horizontal, flip_vertical, rotation (0/90/180/270), aspect_ratio, target_fps, uid and source.",
+     "confidence": "verified-source",
+     "source": "https://moonraker.readthedocs.io/en/latest/external_api/webcams/"
+    },
+    {
+     "claim": "Moonraker authentication works as follows. Clients matching [authorization] trusted_clients (IPs, CIDR ranges or FQDNs) get full access with no key. Untrusted clients send the X-Api-Key header, or a JWT as Authorization: Bearer. For cases where headers can't be set (websockets, <img>), GET /access/oneshot_token returns a single-use token that expires in 5 s and goes in the URL as ?token=.",
+     "confidence": "verified-source",
+     "source": "https://moonraker.readthedocs.io/en/latest/external_api/authorization/"
+    },
+    {
+     "claim": "CORS is off unless [authorization] cors_domains has entries. Once it has any entry, origins matching trusted_clients also get CORS headers. Wildcards like *.local and http://*.my-domain.com are documented; a wildcard in the top-level domain is rejected. A GitHub Pages origin would be configured as https://<user>.github.io (exact) or https://*.github.io (pattern not explicitly shown in the docs). Note that the phone's IP in trusted_clients authorizes the request whatever page it comes from, so a trusted LAN client needs no API key.",
+     "confidence": "verified-source",
+     "source": "https://moonraker.readthedocs.io/en/latest/configuration/"
+    },
+    {
+     "claim": "Crowsnest/ustreamer behind Mainsail or Fluidd nginx usually serves /webcam/?action=snapshot (single JPEG) and /webcam/?action=stream (multipart MJPEG), with /webcam2/ etc. for further cameras. Since ustreamer v2.0, cross-origin access is off by default: no Access-Control-Allow-Origin header unless --allow-origin=<origin|*> is passed (via custom_flags in the crowsnest [cam] section). MainsailOS's nginx /webcam proxy is not documented to add CORS headers.",
+     "confidence": "likely",
+     "source": "https://github.com/mainsail-crew/crowsnest/blob/master/ustreamer_manpage.md ; https://docs.mainsail.xyz/crowsnest/configuration/cam-section/"
+    },
+    {
+     "claim": "Without an ACAO header, an <img> from the camera can be displayed, but drawing it into a canvas taints it, so getImageData and toBlob throw. An <img crossOrigin=anonymous> or fetch() then fails outright. Reading pixels for local analysis or Groq upload therefore needs the camera server to send CORS headers (ustreamer --allow-origin).",
+     "confidence": "likely",
+     "source": "HTML canvas/CORS spec behavior; ustreamer man page"
+    },
+    {
+     "claim": "No browser can play RTSP. Generic IP cameras are only usable if they also expose an HTTP MJPEG stream or a snapshot JPEG, and reading pixels still needs CORS, which consumer IP cams rarely send. Many also need HTTP Basic/Digest auth, which cross-origin <img> handles poorly.",
+     "confidence": "likely",
+     "source": "General web platform knowledge"
+    },
+    {
+     "claim": "Chrome Local Network Access (LNA) replaces Private Network Access. The Intent to Ship targeted Chrome 141 on desktop and Android, and the permission prompt is described as launching in Chrome 142. WebView is excluded. It gates fetch(), subresource loads and subframe navigations from a public origin to local (RFC1918, link-local, .local) or loopback addresses behind a per-site permission prompt. Later guidance splits this into 'local-network' and 'loopback-network' permissions (Chrome 145 on desktop and Android, per secondary sources). Pages can only request it from a secure context.",
+     "confidence": "verified-source",
+     "source": "https://developer.chrome.com/blog/local-network-access ; https://groups.google.com/a/chromium.org/g/blink-dev/c/cwu_RUmBpzY/m/hk8YuZDWHgAJ ; https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access"
+    },
+    {
+     "claim": "LNA mixed-content exemption: permission-gated requests from an https page to http:// targets skip mixed-content blocking when Chrome knows before DNS resolution that the target is local. That means a private IP literal (http://192.168.1.50), a .local hostname, or fetch(url, {targetAddressSpace: 'local'}). A public hostname that resolves to a LAN IP is not exempt unless annotated. If the IP doesn't match the declared space, the request aborts with a TypeError.",
+     "confidence": "verified-source",
+     "source": "https://developer.chrome.com/blog/local-network-access ; https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access"
+    },
+    {
+     "claim": "LNA does not remove CORS. Reading a cross-origin response from the printer or camera still requires Access-Control-Allow-Origin. The old PNA preflight headers (Access-Control-Allow-Private-Network) are deprecated and not required.",
+     "confidence": "verified-source",
+     "source": "https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access"
+    },
+    {
+     "claim": "Chrome auto-upgrades mixed-content images from http to https and blocks them if the upgrade fails, but it does not upgrade URLs whose host is an IP address (console: 'not upgraded to HTTPS because its URL's host is an IP address'). Whether an http://192.168.x.x <img> on an https page loads after LNA permission, rather than being blocked as mixed content, is not confirmed for <img> specifically. Exemption of subresources to private IP literals is stated in the Intent to Ship.",
+     "confidence": "uncertain",
+     "source": "https://chromium.googlesource.com/chromium/src.git/+/master/docs/security/autoupgrade-mixed.md ; https://issues.chromium.org/issues/40917098"
+    },
+    {
+     "claim": "An app served from http://localhost is loopback, so its requests to LAN or loopback targets don't trigger LNA by default. The page is plain http, so mixed content doesn't apply, and localhost still counts as a secure context.",
+     "confidence": "verified-source",
+     "source": "https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access"
+    },
+    {
+     "claim": "Obico (The Spaghetti Detective) detector: Darknet YOLO-style network with 416x416 input and a single class 'failure'. Weights are AGPL-3.0 and published as ONNX (model-weights-5a6b1be1fa.onnx) plus Darknet in an obico-server release dated 2026-11-23. The ONNX file is about 193-202 MB, and server deployments are quoted at about 4 GB RAM.",
+     "confidence": "verified-source",
+     "source": "https://github.com/TheSpaghettiDetective/obico-server/releases/tag/ml-models-2026-11-23 ; raw model.cfg/names in obico-server release branch; https://github.com/catduckgnaf/print-handy/pull/555"
+    },
+    {
+     "claim": "In principle the Obico ONNX could run in onnxruntime-web (WASM/WebGPU), but a 200 MB download and YOLO-416 inference on a phone is impractical, and AGPL-3.0 obligations apply. No official browser build exists.",
+     "confidence": "likely",
+     "source": "Inference from model size and format; no source documents a browser port"
+    },
+    {
+     "claim": "PrintGuard (oliverbravery, GPL-2.0-only) is a lighter alternative with ShuffleNet-based classifiers: Standard 12.9 MB, Light 9.5 MB, Legacy 4.8 MB, shipped for LiteRT and ONNX Runtime. Some forks' READMEs claim an in-browser version at oliverbravery.github.io/PrintGuard, but the main README describes a self-hosted hub.",
+     "confidence": "uncertain",
+     "source": "https://github.com/oliverbravery/PrintGuard"
+    },
+    {
+     "claim": "Simple heuristics are cheap but limited. Frame differencing in a region of interest catches 'nothing changing' (stalled or paused print) and big sudden changes (part knocked off), but misfires on lighting changes, auto-exposure, the moving toolhead or bed (bed slingers move the whole ROI) and camera shake. Edge or texture density in the ROI rises with stringy spaghetti, but normal infill and print growth also change it. Neither can tell a good print from a bad one. They should only give 'look at this' hints, using a baseline from the first N minutes and a persistence threshold.",
+     "confidence": "likely",
+     "source": "Engineering judgment"
+    },
+    {
+     "claim": "Groq vision models listed now: qwen/qwen3.8-27b (Preview; 131K context, 16,384 max output, up to 3 images, 2,048 tokens per image, tool use and JSON mode, reasoning_effort none/low/medium/high/default) and meta-models/muse-spark-open (limited preview, up to 5 images, contact Groq for access). The Llama 4 vision models are deprecated: Maverick shut down 2026-03-09, Scout 2026-07-17. qwen/qwen3.6-27b shut down 2026-09-14 in favor of qwen3.8-27b.",
+     "confidence": "verified-source",
+     "source": "https://console.groq.com/docs/vision ; https://console.groq.com/docs/model/qwen/qwen3.8-27b ; https://console.groq.com/docs/deprecations"
+    },
+    {
+     "claim": "Groq images go in chat.completions content parts as {type:'image_url', image_url:{url}}, where url can be an https URL or a data:image/jpeg;base64,... data URL. Requests with an image URL can be up to 20 MB. The current page states no base64-specific limit; older docs said 4 MB for base64 and 33 MP max resolution, so stay well under 4 MB.",
+     "confidence": "likely",
+     "source": "https://console.groq.com/docs/vision"
+    },
+    {
+     "claim": "openai/gpt-oss-120b and openai/gpt-oss-20b are still Production models on Groq. The browser_search built-in tool (tools: [{type: 'browser_search'}], powered by Exa) is still documented for gpt-oss-20b, gpt-oss-120b and gpt-oss-safeguard-20b, and doesn't work with structured outputs. groq/compound and compound-mini shut down 2026-09-21. llama-3.1-8b-instant and llama-3.3-70b-versatile show a deprecation shutdown of 2026-08-16 but still appear in the models list.",
+     "confidence": "verified-source",
+     "source": "https://console.groq.com/docs/models ; https://console.groq.com/docs/browser-search ; https://console.groq.com/docs/deprecations"
+    },
+    {
+     "claim": "api.groq.com allows browser calls: a CORS preflight to /openai/v1/chat/completions from Origin https://example.github.io returned 204 with access-control-allow-origin: * and allowed headers authorization and content-type (curl, 2026-11-30).",
+     "confidence": "verified-source",
+     "source": "curl -X OPTIONS probe of https://api.groq.com/openai/v1/chat/completions"
+    }
+   ],
+   "design_implications": [
+    "Poll GET http://<printer-ip>/printer/objects/query?print_stats&display_status&virtual_sdcard&extruder=temperature,target&heater_bed=temperature,target every 2-5 s with fetch(url, {targetAddressSpace:'local'}). Use the IP literal, not a public DNS name, so the LNA mixed-content exemption applies. Read data.result.status.*, and treat a missing display_status by falling back to virtual_sdcard.progress.",
+    "Map print_stats.state to robot moods and events: printing becomes progress, paused and error become alerts, complete fires a celebration once when the state changes, cancelled and standby are idle. Compute ETA as print_duration / progress - print_duration, guarding progress < 0.01.",
+    "Provide a setup checklist for the user. moonraker.conf [authorization] needs cors_domains with https://<user>.github.io, and the phone's subnet in trusted_clients or an API key the app sends as X-Api-Key. Store the key in localStorage only and never send it anywhere except the printer.",
+    "Expect the Chrome LNA permission prompt the first time. Trigger the first request from a user gesture such as a 'Connect printer' button, show what it means beforehand, and handle TypeError or permission-denied with a clear help message. This works on Chrome Android 141+; WebView, Firefox and Safari need a fallback message.",
+    "Get camera URLs from /server/webcams/list and resolve relative snapshot_url and stream_url against the printer host. Show the stream with a plain <img src=stream_url> for viewing only. Grab pixels with fetch(snapshot_url, {targetAddressSpace:'local'}) followed by createImageBitmap, which only works if ustreamer runs with --allow-origin. Detect missing CORS and degrade to view-only with no analysis.",
+    "Don't offer RTSP. For generic IP cameras, accept only an HTTP MJPEG or snapshot URL, and warn that pixel analysis needs CORS and that Basic auth may not work.",
+    "Optional dev-mode or fallback: if the user self-hosts the app on the LAN (e.g. served from the Pi over http), mixed content and LNA problems disappear. Document this as an alternative.",
+    "For failure detection, ship only lightweight local heuristics: a downscaled grayscale ROI (e.g. 64x48), a rolling baseline, frame-diff and edge-density scores, an alert only after several consecutive anomalies, and a pause during the first layer. Present results as 'take a look' hints, never auto-pause. Skip the 200 MB AGPL Obico model in-browser. If a learned model is ever wanted, check the GPL-2.0 PrintGuard Light (9.5 MB ONNX) with onnxruntime-web, after checking its license and the license of the weights.",
+    "On-demand AI check: capture a snapshot to canvas, export JPEG at about 1024 px max at 0.8 quality (well under 4 MB), and send it as a data URL to Groq model 'qwen/qwen3.8-27b' with reasoning_effort 'none' or 'low' and a JSON-schema response asking for failure, confidence and a short reason. Keep the model id configurable because it is a Preview model, and handle 404 or deprecation errors gracefully.",
+    "Groq is callable directly from the browser (CORS *), but the user's key is exposed client-side, so make it user-provided (BYOK) and keep it local. Keep openai/gpt-oss-120b plus browser_search for text-only tasks; don't combine browser_search with structured outputs."
+   ],
+   "open_questions": [
+    "Does Chrome Android (current stable) load <img src='http://192.168.x.x/...'> on an https page after the LNA permission is granted, or block it as mixed content? Test on the device; the fetch() path with targetAddressSpace is the documented one.",
+    "Does MainsailOS/FluiddPi nginx add or strip CORS headers on /webcam/ when ustreamer --allow-origin is set? Check with curl -sI -H 'Origin: https://<user>.github.io' http://<printer>/webcam/?action=snapshot.",
+    "Does Moonraker accept 'https://*.github.io' as a cors_domains pattern (the docs only show *.local and http://*.domain examples), or is the exact origin required?",
+    "Exact Groq base64 image size limit and max resolution for qwen/qwen3.8-27b (current docs state only the 20 MB URL limit), and its rate limits on the free tier.",
+    "Whether the PrintGuard model weights carry the same GPL-2.0 license and whether an official in-browser build exists (fork READMEs conflict with the main README).",
+    "Exact Chrome milestone for the LNA split into local-network and loopback-network permissions, and when the enterprise opt-out ends (sources cite M152, M156 or M163)."
+   ]
+  },
+  {
+   "topic": "Android Chrome web capabilities in late 2026 for the LOOI robot app: battery, mic and speech recognition together, MediaPipe gestures and objects, wake lock, orientation lock, notifications, beat detection, and capturing audio from other apps",
+   "facts": [
+    {
+     "claim": "navigator.getBattery() / BatteryManager has shipped in Chrome desktop since 38 and mirrors to Chrome Android. MDN BCD marks it standard and not deprecated. It is restricted to secure contexts, so it needs HTTPS, which GitHub Pages provides; MDN says this started in Chrome 103. Firefox and Safari do not support it.",
+     "confidence": "verified-source",
+     "source": "MDN browser-compat-data api/Navigator.json and api/BatteryManager.json (fetched raw from GitHub); developer.mozilla.org/en-US/docs/Web/API/Navigator/getBattery"
+    },
+    {
+     "claim": "BatteryManager exposes level, charging, chargingTime and dischargingTime, plus the events levelchange, chargingchange, chargingtimechange and dischargingtimechange.",
+     "confidence": "verified-source",
+     "source": "MDN BCD api/BatteryManager.json"
+    },
+    {
+     "claim": "MDN's prose says access 'may be controlled' by a Permissions-Policy 'battery' directive. BCD has no 'battery' entry under Permissions-Policy, so Chrome likely does not enforce it. A top-level GitHub Pages page is unaffected either way. Chrome may report coarse level values for privacy.",
+     "confidence": "uncertain",
+     "source": "MDN getBattery page; MDN BCD http/headers/Permissions-Policy.json (no battery key)"
+    },
+    {
+     "claim": "In Chrome desktop 139, SpeechRecognition is available unprefixed; webkitSpeechRecognition has existed since 33. processLocally and the static available()/install() also arrived in 139. BCD marks all three as NOT supported on Chrome Android.",
+     "confidence": "verified-source",
+     "source": "MDN BCD api/SpeechRecognition.json"
+    },
+    {
+     "claim": "SpeechRecognition.start(audioTrack), which recognizes from a MediaStreamTrack you pass in, is supported in Chrome desktop 135+ and is NOT supported on Chrome Android according to BCD. On desktop, one getUserMedia stream can feed both an AnalyserNode and recognition.",
+     "confidence": "verified-source",
+     "source": "MDN BCD api/SpeechRecognition.json start.audioTrack; developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/start"
+    },
+    {
+     "claim": "On Android, Chrome's recognizer calls android.speech.SpeechRecognizer.startListening(), which opens the device microphone itself rather than using the page's stream. Running getUserMedia({audio:true}) with a Web Audio analyser alongside continuous recognition can cause mic contention. Developer reports describe 'audio-capture' errors, no transcript, or recognition hanging with no result, error or end event. There is no official Chrome documentation, and the Chromium bug 41403126 ('Simultaneous audio capture and speech recognition...') could not be read without signing in.",
+     "confidence": "likely",
+     "source": "issues.chromium.org/issues/508092634 (snippet); github.com/douphealth/mission-control-21072026/pull/27; github.com/CatherineBatres/preconsulta/issues/2 (Oct 2026); issues.chromium.org/issues/41403126"
+    },
+    {
+     "claim": "On Android, getUserMedia({audio:true}) switches the audio session to communication mode, so the hardware volume keys change call volume instead of media volume. This can also make the robot's TTS or SFX sound quieter or route differently while the mic stream is open.",
+     "confidence": "likely",
+     "source": "issues.chromium.org/issues/443255997 (search snippet)"
+    },
+    {
+     "claim": "Continuous recognition on Chrome Android often ends after short pauses even when continuous=true. The app has to restart it from onend, while the same code keeps running on desktop.",
+     "confidence": "likely",
+     "source": "github.com/mdn/browser-compat-data/issues/25794"
+    },
+    {
+     "claim": "The canned GestureRecognizer category names are None, Closed_Fist, Open_Palm, Pointing_Up, Thumb_Down, Thumb_Up, Victory and ILoveYou. 'None' means a hand was found but no gesture matched; empty arrays mean no hand. The guide lists 'Unknown' at index 0, so match on categoryName, not index.",
+     "confidence": "verified-source",
+     "source": "developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer/web_js; ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer"
+    },
+    {
+     "claim": "A GestureRecognizerResult has gestures[][] (categoryName, score), landmarks[][] (21 normalized x/y/z points per hand), worldLandmarks[][] (in metres) and handedness[][] ('Left'/'Right'). The docs note the web field was 'handednesses', and recent 0.10.x has 'handedness' with 'handednesses' as a deprecated alias, so read both. Handedness describes the subject's hands and flips if you pass a mirrored frame.",
+     "confidence": "likely",
+     "source": "developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer/web_js"
+    },
+    {
+     "claim": "Because GestureRecognizer already returns hand landmarks and handedness, a separate HandLandmarker model is unnecessary. Create one instance with GestureRecognizer.createFromOptions(fileset, {baseOptions:{modelAssetPath}, runningMode:'VIDEO', numHands}) and call recognizeForVideo(video, timestampMs) every frame. On the web, running modes are only IMAGE and VIDEO; there is no LIVE_STREAM.",
+     "confidence": "verified-source",
+     "source": "developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer/web_js"
+    },
+    {
+     "claim": "Task instances can be reconfigured with setOptions() instead of being recreated. Each instance needs strictly increasing timestamps in VIDEO mode, and repeating a timestamp throws. The Gesture docs page does not mention setOptions, so check it in the 0.10.x typings.",
+     "confidence": "likely",
+     "source": "@mediapipe/tasks-vision API (VisionTaskRunner); not confirmed on the Gesture docs page"
+    },
+    {
+     "claim": "In ObjectDetector (tasks-vision) results, detections[].boundingBox is {originX, originY, width, height} in PIXELS (integer, axis-aligned), and the label is detections[].categories[0].categoryName with its score. The model is efficientdet_lite0 (COCO labels); use detect() for images and detectForVideo(frame, ts) for video. Some third-party tutorials wrongly say the values are normalized.",
+     "confidence": "verified-source",
+     "source": "ai.google.dev/edge/api/mediapipe/js/tasks-vision.boundingbox; codelabs.developers.google.com/mp-object-detection-web"
+    },
+    {
+     "claim": "The official web guide's sample loads the WASM from cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm. For a no-build app, pin an exact 0.10.x version for both the ES module and the wasm path, or the two can drift apart.",
+     "confidence": "verified-source",
+     "source": "developers.google.com/edge/mediapipe/solutions/vision/gesture_recognizer/web_js"
+    },
+    {
+     "claim": "The Screen Wake Lock API (navigator.wakeLock.request('screen')) is in Chrome 84+ and mirrors to Android. It is released automatically when the page is hidden, and a request from a hidden page rejects. The request may also be refused, or the lock released, in power-save mode or at low battery. Listen for the sentinel's 'release' event and re-request on visibilitychange when the page becomes visible.",
+     "confidence": "verified-source",
+     "source": "developer.chrome.com/docs/capabilities/web-apis/wake-lock; developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API; MDN BCD api/WakeLock.json"
+    },
+    {
+     "claim": "screen.orientation.lock() exists on Chrome Android (38+) but rejects with NotSupportedError in a normal tab. It works only in fullscreen (after requestFullscreen() resolves, which needs a user gesture) or in an installed PWA. Leaving fullscreen releases the lock. The manifest 'orientation' field applies to the installed PWA.",
+     "confidence": "verified-source",
+     "source": "w3c.github.io/screen-orientation; developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock; MDN BCD"
+    },
+    {
+     "claim": "On Chrome Android, new Notification() throws TypeError ('Illegal constructor') by design and Chromium will not fix it. The only way to show a notification is ServiceWorkerRegistration.showNotification(), which needs a registered and active service worker. GitHub Pages can serve one at the repo path scope. The constructor still works on desktop Chrome.",
+     "confidence": "verified-source",
+     "source": "developer.chrome.com/blog/notifying-you-of-changes-to-notifications; issues.chromium.org/issues/40415865; MDN Notification() constructor"
+    },
+    {
+     "claim": "Web Push needs a server to send messages to the push service, signed with VAPID. A static GitHub Pages site with no backend cannot send push. It can still show local notifications through the service worker while the page or SW is alive, after Notification.requestPermission() is called from a user gesture.",
+     "confidence": "likely",
+     "source": "Web Push protocol (general knowledge); Chrome notifications blog"
+    },
+    {
+     "claim": "getDisplayMedia is not available on Chrome Android. BCD marks it version_added:false, and from Chrome Android 72 to 88 it was exposed but always failed with NotAllowedError (crbug 40418135). No mobile browser can capture system or app audio, so a web page on Android cannot hear Spotify or other apps' output digitally. The only route is the microphone picking up speaker sound acoustically.",
+     "confidence": "verified-source",
+     "source": "MDN BCD api/MediaDevices.json getDisplayMedia; openpwa.net/reference/capabilities/screen-capture; developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia"
+    },
+    {
+     "claim": "Even on desktop Chrome, getDisplayMedia audio is mostly tab audio. System or window audio comes only on Windows/ChromeOS for a whole screen, and systemAudio:'include' is a hint, not a guarantee.",
+     "confidence": "verified-source",
+     "source": "developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia; openpwa.net"
+    },
+    {
+     "claim": "Standard real-time onset detection is spectral flux: sum the positive bin-to-bin increases in magnitude between successive analyser frames, then pick peaks against an adaptive threshold. Typical thresholds are a local mean × delta (Dixon 2006) or mean + ~1.5σ over the last ~1–1.5 s. A cheaper variant runs flux or energy only on the kick band (~40–160 Hz) and falls back to broadband flux. Both are O(bins) per frame and cheap at 60fps with fftSize 1024–2048.",
+     "confidence": "likely",
+     "source": "github.com/audiojs/beat; github.com/rossmelabasto/ross_visualizer; dev.to/hacker_ea/real-time-beat-detection-in-web-based-dj-applications-40p3; realtime-bpm-analyzer.com/guide/beat-detection-web-audio"
+    },
+    {
+     "claim": "getByteFrequencyData returns quantized dB-scaled values from 0 to 255, smoothed by smoothingTimeConstant (default 0.8). That smoothing blunts onsets, so set it low (about 0–0.3) for flux, or use getFloatFrequencyData. With a 48 kHz context, the bin width is sampleRate/fftSize, about 47 Hz at fftSize 1024, so the kick band is only about bins 1–3.",
+     "confidence": "likely",
+     "source": "W3C Web Audio API spec (AnalyserNode); general DSP"
+    },
+    {
+     "claim": "For music analysis through the mic, request getUserMedia with echoCancellation:false, noiseSuppression:false and autoGainControl:false. The default voice processing suppresses music and flattens dynamics, which hurts beat detection.",
+     "confidence": "likely",
+     "source": "Media Capture constraints spec (general knowledge; not re-verified this session)"
+    }
+   ],
+   "design_implications": [
+    "Battery: feature-detect 'getBattery' in navigator. Subscribe to levelchange and chargingchange and drive the robot's mood (sleepy or low-battery face, happy while charging). Fall back silently on iOS and Firefox. GitHub Pages HTTPS meets the secure-context requirement.",
+    "Mic: use a single 'mic owner' state machine on Android. Either SpeechRecognition (listening mode) or getUserMedia plus AnalyserNode (music, dance or volume mode) holds the mic, never both. Stop all gUM tracks before recognition.start(), and only reopen gUM after onend. On desktop Chrome 135+, you can instead pass the gUM track to recognition.start(track) and run both at once; feature-detect this and treat it as desktop-only.",
+    "While recognition runs on Android, fake mouth or listening animation from recognition events (audiostart, soundstart, speechstart, interim results) instead of a live analyser.",
+    "Recognition: add an auto-restart loop on onend with backoff, a watchdog timer for the case where no event fires, and handling for the 'audio-capture', 'not-allowed', 'no-speech' and 'network' errors. Use webkitSpeechRecognition || SpeechRecognition. Do not rely on processLocally on Android.",
+    "Vision: load one GestureRecognizer (numHands 1–2, VIDEO mode) for both hands and gestures. Do not also load a HandLandmarker. Keep each model as a module-level singleton behind a promise so callers never trigger duplicate loads.",
+    "Gesture results: read result.handedness ?? result.handednesses. Account for camera mirroring (the front camera is often CSS-mirrored, but pass the unmirrored frame). Map categoryName strings, not indexes.",
+    "ObjectDetector: boundingBox is in pixels of the input frame. Scale by canvas.width/video.videoWidth when drawing over a resized or mirrored canvas. Consider running detection at a lower rate than gestures (for example every 3rd frame) to save phone CPU and GPU.",
+    "Pin an exact @mediapipe/tasks-vision 0.10.x version in both the import URL and the FilesetResolver wasm URL. Host or cache the .task/.tflite models with the service worker for offline startup.",
+    "Wake lock: request it on the first user tap. Re-acquire on visibilitychange→visible and on the sentinel's 'release' event, and show a hint when it is refused (battery saver).",
+    "Orientation: offer a 'Robot mode' button that calls requestFullscreen() and then screen.orientation.lock('landscape' or 'portrait'). Catch NotSupportedError. Also set 'orientation' in the manifest for the installed PWA, and re-lock when fullscreen is re-entered.",
+    "Notifications: register a service worker (sw.js at the repo root, scope './') and always use registration.showNotification(). Wrap new Notification() only as a desktop fallback. There is no true push without a backend, so reminders only fire while the app or SW is alive; be honest about this in the UI.",
+    "Music reaction: Spotify or other app audio cannot be tapped on Android. The 'dance to music' feature must use the mic with voice processing disabled. Describe it as 'listens to the room', and expect lower quality and interference from the robot's own speaker output.",
+    "Beat detection at 60fps: use an AnalyserNode with fftSize 1024 and smoothingTimeConstant ~0.2, and compute bass-band energy plus spectral flux each rAF. Fire a beat when flux exceeds mean + k·σ of a ~1 s ring buffer, with a refractory period of ~250–300 ms. Optionally estimate BPM from the inter-onset intervals for anticipatory animation."
+   ],
+   "open_questions": [
+    "Chromium bug 41403126 (simultaneous audio capture plus speech recognition) needs a login, so the official status of mic contention on Android is unconfirmed. Test on the target phone whether gUM plus webkitSpeechRecognition coexist (behavior may vary by OEM and Android version).",
+    "Does Chrome Android return coarse or rounded battery levels, or fixed values in some modes? Verify on the device.",
+    "In the exact tasks-vision 0.10.x version you pin, is the result field 'handedness', 'handednesses', or both? Check the .d.ts.",
+    "Does SpeechRecognition.start(audioTrack) or processLocally reach Chrome Android after BCD's last update? Feature-detect at runtime rather than assume.",
+    "Can Periodic Background Sync (installed PWA only, engagement-gated) fire local reminder notifications without a backend? It was not researched and is unreliable."
+   ]
+  }
+ ],
+ "crit": {
+  "corrections": [
+   {
+    "topic": "Spotify Dev Mode quota and 429 handling (July 2026 change missing from notes)",
+    "claim": "Rate limits use a rolling 30 s window, and a 429 means back off exponentially (2s, 4s, 8s, up to 30s). The Client ID limit rose to 25 in July 2026, with no other consequences noted.",
+    "verdict": "INCOMPLETE, and this would break the implementation. The July 23 2026 quota update also changed quota counting. Dev Mode quota is now counted per developer account, not per Client ID, so every Dev Mode app the owner has draws on one shared budget. Exceeding the quota returns 429 with body {\"status\":429,\"message\":\"Too many requests\",\"reason\":\"QUOTA_EXCEEDED\"}, which is separate from ordinary rate-limit 429s. Spotify publishes no number or window for the quota. The app should parse the 429 body. On reason QUOTA_EXCEEDED it should stop polling and show a 'Spotify quota reached, try later' state rather than retrying every 30 s, which would burn more quota. Polling currently-playing every 3-5 s also costs more than the notes assume, especially if the owner has other Dev Mode apps.",
+    "evidence": "https://developer.spotify.com/blog/2026-07-23-web-api-quota-updates ; https://developer.spotify.com/documentation/web-api/references/changes/july-2026 (fetched 2026-11-30)"
+   },
+   {
+    "topic": "Spotify Dev Mode Client ID limit / Premium",
+    "claim": "Client-ID-per-developer limit went from 1 to 25 in July 2026 (rated 'likely'). Only the owner needs Premium.",
+    "verdict": "CONFIRMED, and can be upgraded to verified. The migration guide says 'As of July 2026, the Client IDs per developer limit has been increased to 25' and 'All Development Mode apps require the app owner to have an active Spotify Premium subscription.' The 5-user cap per app is unchanged. Existing apps with more users or Client IDs keep them. The Feb 6 blog itself is ambiguous about who needs Premium and still says 'one Development Mode Client ID', so cite the migration guide and the July changelog, not the blog.",
+    "evidence": "https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide ; https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security"
+   },
+   {
+    "topic": "Spotify refresh token expiry/rotation",
+    "claim": "Refresh tokens expire 6 months after the original authorization, and refreshing does not extend them. On expiry the endpoint returns 400 invalid_grant. Effective 2026-06-18 for new apps and 2026-07-20 for existing ones. PKCE refresh tokens rotate and the old one is invalidated.",
+    "verdict": "CONFIRMED for the 6-month lifetime, the dates and invalid_grant. UNSOURCED for rotation: the June 2026 blog says nothing about rotation. Keep the defensive design (overwrite the token when a new one is returned, single-flight refresh), but don't present invalidation of the old token as fact.",
+    "evidence": "https://developer.spotify.com/blog/2026-06-18-refresh-token-expiration"
+   },
+   {
+    "topic": "Spotify CORS",
+    "claim": "The accounts token endpoint and api.spotify.com reflect the origin. api.spotify.com sends no Access-Control-Expose-Headers, so Retry-After can't be read.",
+    "verdict": "CONFIRMED, partly. A re-probe on 2026-11-30 got a 204 on the token preflight with ACAO echoing https://example.github.io. The api.spotify.com 401 echoes the origin and has no Access-Control-Expose-Headers. Retry-After appears only in Access-Control-Allow-Headers, which governs request headers and does not expose response headers. No 429 response could be produced to check, so 'Retry-After is unreadable on 429' is inferred from the 401. The 429 JSON body (reason) can be read, which makes the QUOTA_EXCEEDED handling above workable.",
+    "evidence": "curl -X OPTIONS accounts.spotify.com/api/token and GET api.spotify.com/v1/me/player with Origin https://example.github.io"
+   },
+   {
+    "topic": "ntfy.sh limits",
+    "claim": "250 messages/day, a 60-request bucket refilling 1 per 5 s, 4,096-byte messages, 1 KB titles, 512 B tags, 2 MB attachments, CORS *.",
+    "verdict": "CONFIRMED. The ntfy docs source table says 'On ntfy.sh, the daily message limit is 250' and 'On ntfy.sh, the attachment size limit is 2 MB, and the per-visitor total is 20 MB'. The rendered docs page elsewhere quotes 15 MB, which is the self-hosted default; don't use it for ntfy.sh. One small fix: OPTIONS https://ntfy.sh/ returned 200, not 204, with Allow-Origin * and Allow-Headers *. The docs also say repeat offenders' IPs may be temporarily banned, which supports the open question about shared Cloudflare egress IPs. Use an ntfy account token from the Worker.",
+    "evidence": "https://raw.githubusercontent.com/binwiederhier/ntfy/main/docs/publish.md (Limitations table); curl -X OPTIONS https://ntfy.sh/"
+   },
+   {
+    "topic": "Groq vision model",
+    "claim": "qwen/qwen3.8-27b is Preview, with 131K context, 16,384 max output, up to 3 images, 2,048 tokens per image, JSON mode and reasoning_effort none/low/medium/high/default. Older docs gave a 4 MB base64 limit.",
+    "verdict": "CONFIRMED. The model page shows Preview, a 131,072-token context, 16,384 max output, 3 images, 'each image counts as 2048 input tokens', JSON Object and JSON Schema modes, and reasoning_effort 'none' (instruct) or 'default'/low/medium/high (thinking). The vision page states only the 20 MB URL limit. Neither page gives a base64 limit or a max resolution, so the 4 MB guidance is a conservative assumption. muse-spark-open counts up to 1,026 tokens per image (not in the notes). api.groq.com preflight still returns 204, ACAO * and allows authorization,content-type. Keep the model id configurable because the model is in Preview.",
+    "evidence": "https://console.groq.com/docs/model/qwen/qwen3.8-27b ; https://console.groq.com/docs/vision ; curl -X OPTIONS api.groq.com/openai/v1/chat/completions"
+   },
+   {
+    "topic": "Chrome Local Network Access and WebSockets (affects HA ws:// and printer)",
+    "claim": "LNA exempts permission-gated requests to private IP literals, .local or targetAddressSpace:'local' from mixed-content blocking. The WebSocket status for 2026 is unclear. The Chrome 145 local-network/loopback-network split is cited from secondary sources.",
+    "verdict": "CONFIRMED for the fetch() exemption conditions and the Chrome 142 prompt. The official blog says WebSockets were 'not yet gated' in Chrome 138, with LNA for WebSocket, WebTransport and WebRTC planned 'soon'. It also does not exempt ws:// from mixed content. The design must therefore keep requiring wss:// (an HTTPS HA URL) and must not use ws://192.168.x.x from GitHub Pages. The blog does not mention Android or WebView, so the 'Chrome Android 141+ works' design statement is unsourced and needs a device test. The Chrome 145 permission split remains unverified.",
+    "evidence": "https://developer.chrome.com/blog/local-network-access (fetched 2026-11-30)"
+   },
+   {
+    "topic": "Moonraker cors_domains wildcard",
+    "claim": "A GitHub Pages origin can be configured as https://*.github.io.",
+    "verdict": "UNVERIFIED and risky. The docs give only *.local, http://*.my-domain.com and *.my-domain.com:* as valid wildcards, reject a wildcard in the TLD, and discourage *. *.github.io would also trust every GitHub Pages site, so any github.io page could control the printer from the user's phone. The setup checklist should require the exact origin https://<user>.github.io. Separately, the notes are right that trusted_clients origins also get CORS headers. Because trusted_clients is keyed on the requester IP, any web page the phone opens is authorized. That is a real security tradeoff, so prefer an API key over trusting the phone's subnet.",
+    "evidence": "https://moonraker.readthedocs.io/en/latest/configuration/ ([authorization] section)"
+   },
+   {
+    "topic": "Home Assistant 2026.8 HTTP settings / port",
+    "claim": "Since 2026.8, HTTP and CORS are set in the UI. New HAOS installs default to port 80 ('80/443' in the design implications).",
+    "verdict": "MOSTLY CONFIRMED. The docs say HTTP is configured under Settings > System > Network > HTTP server, and existing http: YAML is imported. CORS entries must include the scheme. The default port is 80 for HA OS, while HA Container stays at 8123 and SETUP_PORT can override it. Nothing documents a 443 default, so remove '/443' from the design implication. The default HAOS port 80 is plain HTTP, which reinforces that GitHub Pages cannot reach it without an HTTPS proxy.",
+    "evidence": "https://www.home-assistant.io/integrations/http/"
+   },
+   {
+    "topic": "home-assistant-js-websocket ESM via jsdelivr",
+    "claim": "Latest is 9.9.0 (2026-11-19). 9.8.1 (2026-10-29) loads as ESM from jsdelivr with relative .js imports and ACAO *.",
+    "verdict": "CONFIRMED. npm dist-tags show latest 9.9.0 published 2026-11-19T16:07Z and 9.8.1 published 2026-10-29. jsdelivr dist/index.js for 9.8.1 returns ACAO * with './socket.js'-style imports. Pinning 9.8.1 is correct under the two-week version-age rule.",
+    "evidence": "registry.npmjs.org/home-assistant-js-websocket; curl https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9.8.1/dist/index.js"
+   },
+   {
+    "topic": "ESPN CORS",
+    "claim": "The scoreboard returns ACAO *, with NFL scoreboard Cache-Control max-age 1.",
+    "verdict": "CONFIRMED for ACAO *. max-age changes between requests (3 on re-probe), so don't hard-code cache timing. The API is still unofficial and has no published limits.",
+    "evidence": "curl -sI -H 'Origin: https://example.github.io' site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+   }
+  ]
+ }
+}

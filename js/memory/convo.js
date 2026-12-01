@@ -1,11 +1,12 @@
 // Persistent conversation log: feeds "summarize our conversation", search, and re-seeds short-term memory after a reload.
+import {bus} from '../core/bus.js';
 export const clean=t=>String(t||'').replace(/\[\w+\]/g,'').replace(/\s+/g,' ').trim();
 export class Convo{
   constructor(store){ this.s=store; this.n=0; }
   async add(role,text,meta={}){
     const t=clean(text); if(!t) return null;
     const e={ts:Date.now(),role,text:t.slice(0,2000),...meta};
-    e.id=await this.s.add('convo',e); if(++this.n%100===0) await this.s.trim('convo',5000); return e;
+    e.id=await this.s.add('convo',e); if(++this.n%100===0) await this.s.trim('convo',5000); bus.emit('convo:add',e); return e;
   }
   async all(){ return (await this.s.all('convo')).sort((a,b)=>a.id-b.id); }
   // {minutes?, last_n?, query?} -> newest-last list, capped

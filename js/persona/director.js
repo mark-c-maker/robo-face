@@ -7,14 +7,18 @@ export const LIKE=new Map(); for(const [cat,list] of Object.entries(INTEREST)) f
 export const GREET={morning:['Morning! Ready when you are.','Hey, good morning.'],afternoon:['Hey, welcome back!','There you are.'],evening:['Hey you. Good to see you.','Evening! How was today?'],late:["Still up? Okay, I'm up too.",'Late night, huh?']};
 const part=h=>h<5?'late':h<12?'morning':h<17?'afternoon':h<22?'evening':'late';
 export const fmtAway=ms=>{ const m=Math.round(ms/60000); return m<60?`${m} minutes`:`${Math.round(m/6)/10} hours`; };
-const IDLE_AWAKE=[['lookaround',3],['tilt',2],['ponder',1],['daydream',1],['whistle',.5],['hum',.5]], IDLE_LOW=[['yawn',3],['nodoff',2],['lookaround',1],['bored',1]];
+const IDLE_AWAKE=[['lookaround',3],['tilt',2],['ponder',1],['daydream',1],['whistle',.5],['hum',.5],['eavesdrop',.8],['sway',.5],['brainstorm',.5],['readbook',.3]], IDLE_LOW=[['yawn',3],['nodoff',2],['lookaround',1],['bored',1],['catnap',.8]];
 const FACTOR={quiet:1.8,normal:1,chatty:.6};
 export class Director{
   // env: {mode(),busy(),speaking(),idle(),wake(),say(text,mood),askEvent(text,label)->Promise<'spoke'|'quiet'|'error'|'cancel'>,toast(msg),muted(),camera(),personVisible()}
-  constructor({choreo,proactive,mood,env,now=Date.now,rng=Math.random}){
-    Object.assign(this,{choreo,proactive,mood,env,now,rng});
+  // gameActive(): a v5 game is running (boot.js publishes the games feature on globalThis.__looi5, as app.js already reads it). During a game LOOI is never "idle"
+  // (no idle/offended/sulk/stretch moves between throws) and camera events other than presence ticks and 'leave' are game input, not things to react to or talk about.
+  constructor({choreo,proactive,mood,env,now=Date.now,rng=Math.random,gameActive=()=>{ try{ return !!globalThis.__looi5?.games?.active; }catch{ return false; } }}){
+    Object.assign(this,{choreo,proactive,mood,env,now,rng,gameActive});
     this.leftAt=0; this.lastReact=0; this.awaitReply=0; this.ignored=0; this.presence={start:0,last:0}; this.nextIdle=now()+8000; this.log=[];
   }
+  _game(){ try{ return !!this.gameActive(); }catch{ return false; } }
+  _idle(){ return !this._game()&&this.env.idle(); }
   pick(a){ return a[this.rng()*a.length|0]; }
   weighted(pool){ let r=this.rng()*pool.reduce((s,p)=>s+p[1],0); for(const [id,w] of pool){ if((r-=w)<=0) return id; } return pool[0][0]; }
   userActive(){ this.awaitReply=0; this.ignored=0; }
@@ -27,6 +31,7 @@ export class Director{
       else if(this.presence.start&&t-this.presence.last>180000) this.presence.start=0;
       return;
     }
+    if(e.type!=='leave'&&this._game()) return;
     if(e.type==='arrive') return this._arrive();
     if(e.type==='leave'){ this.leftAt=t; this.presence.start=0; if(env.mode()==='awake'&&!env.busy()&&!env.speaking()) this.choreo.play('goodbye',{src:'vision'}); return; }
     if(env.mode()!=='awake') return;
@@ -76,11 +81,11 @@ export class Director{
     const t=this.now(), env=this.env;
     if(this.awaitReply&&t-this.awaitReply>25000){
       this.awaitReply=0; this.ignored++; this.mood.event('ignored');
-      if(this.ignored===2&&env.mode()!=='off'&&env.idle()){ this.choreo.play('offended',{src:'idle'});
+      if(this.ignored===2&&env.mode()!=='off'&&this._idle()){ this.choreo.play('offended',{src:'idle'});
         const d=this.proactive.decide({key:'offended',pri:1,cd:30*60000}); if(d.action==='speak'&&!env.muted()) env.say(this.pick(['Okay. I see how it is.','Wow. Ignoring me. Cool cool.',"I'm not mad. I'm just... noting it."]),'annoyed'); }
-      else if(this.ignored>=3){ this.proactive.backOff(); this.ignored=0; if(env.idle()) this.choreo.play('sulk',{src:'idle'}); }
+      else if(this.ignored>=3){ this.proactive.backOff(); this.ignored=0; if(this._idle()) this.choreo.play('sulk',{src:'idle'}); }
     }
-    const m=env.mode(); if(m==='off'||!env.idle()) return;
+    const m=env.mode(); if(m==='off'||!this._idle()) return;
     if(t>=this.nextIdle){
       const lvl=this.proactive.cfg.level, f=FACTOR[lvl]||1, asleep=m==='asleep';
       this.nextIdle=t+(asleep?30000+this.rng()*40000:9000+this.rng()*13000)*f;

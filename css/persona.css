@@ -1,0 +1,17 @@
+/* Me tab additions (js/ui/persona.js): personality, interruption weights + decision trail, battery, focus timer. Phone width 360-412 px, taps >= 40 px. */
+.ps{margin-top:14px;padding-top:4px;border-top:1px solid #27394d}
+.ps button.sm{min-height:40px;min-width:40px}
+.ps h5{margin:12px 0 4px;font-size:.85rem;color:#78dcff}
+.ps-bar span{text-transform:capitalize}
+.ps-serious{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;background:#111a24;border:1px solid #27394d;border-left:3px solid #ffc864;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:.88rem}
+.ps-serious span{flex:1;min-width:160px}
+.ps-w .btns button.sm{font-size:1.1rem;padding:0;width:44px}
+.ps-log{background:#111a24;border:1px solid #27394d;border-radius:12px;padding:6px 10px;max-height:260px;overflow-y:auto;overscroll-behavior:contain}
+.ps-d{font-size:.78rem;padding:4px 0;border-bottom:1px solid #15202b;overflow-wrap:anywhere;color:#cfe8f5}
+.ps-d:last-child{border-bottom:0}
+.ps-d b{display:inline-block;min-width:54px;font-weight:700}
+.ps-d.speak b{color:#7dffc8}.ps-d.emote b{color:#78dcff}.ps-d.queued b{color:#ffc864}.ps-d.drop b{color:#8a9bab}
+.ps-d small{opacity:.6}
+.ps-clock{font-size:1.6rem;font-weight:700;color:#78dcff;font-variant-numeric:tabular-nums;margin:6px 0}
+.ps-focus label{display:flex;align-items:center;gap:6px;font-size:.88rem}
+.ps-focus .ps-num,.ps input.ps-num{width:64px;min-width:0;flex:0 0 64px;min-height:40px;margin:0;background:#05070b;color:#cfe8f5;border:1px solid #27394d;border-radius:10px;padding:0 8px}

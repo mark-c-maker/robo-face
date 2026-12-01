@@ -30,7 +30,7 @@ export class Choreo{
     const r=this._check(id,opts);
     if(!r.ok){ if(r.d?.queue||opts.queue){ if(['busy','excluded'].includes(r.reason)) this.q={id,opts:{...opts,queue:false},exp:this.now()+2500}; } return {ok:false,reason:r.reason}; }
     const d=r.d; if(this.cur) this._end(true);
-    this.last.set(id,this.now()); this.cur={def:d,t:0,i:0,silent:!!opts.silent};
+    this.last.set(id,this.now()); this.cur={def:d,t:0,i:0,silent:!!opts.silent,color:opts.color||null};
     if(d.legacy){
       const [emo,glyph,motion,fx]=d.legacy; if(this.anim.cur) this.anim.stop();
       this.anim.play(emo,glyph,motion,fx,!!opts.keep);
@@ -45,7 +45,7 @@ export class Choreo{
     if(c.t>=c.def.dur) this._end(false);
   }
   _apply(k,c){
-    if(k.pose) this.face.setPose(k.pose);
+    if(k.pose) this.face.setPose(c.color?{...k.pose,c:c.color}:k.pose);
     if(k.g) this.face.gaze(k.g[0],k.g[1],k.g[2]);
     if(k.fx){ const [n,s]=Array.isArray(k.fx)?k.fx:[k.fx,2]; this.anim.fx(n,s); (c.fx??=new Set()).add(n); }
     if(k.snd&&!c.silent) this.sfx?.play(k.snd);

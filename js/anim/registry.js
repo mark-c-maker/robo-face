@@ -4,6 +4,7 @@
 // Every entry has: pri (1-9, higher wins), cd (ms cooldown), dur (s), groups/excl (mutual exclusion), needs (awake|asleep|any), interruptible, whileTalking, ai (model may pick it by tag).
 import {OBJ,GEST,SCENE,PRESET,EMO,ACT,FXD} from '../data.js';
 import {LIB} from '../audio/sfx.js';
+import {buildMoves2} from './moves2.js'; import {buildMoves3a} from './moves3a.js'; import {buildMoves3b} from './moves3b.js';
 export const POSE_KEYS=['h','w','tilt','smile','y','droop','l','r','love','bob','shk','blush','mouth','c','k','gk'];
 const CY=[120,220,255],GR=[125,255,200],AM=[255,200,100],PK=[255,170,200],YL=[255,210,90],RD=[255,70,70],BL=[130,150,255],PU=[190,110,255],LV=[255,100,150],GY=[110,150,190],WH=[230,245,255],OR=[255,160,80],SL=[70,100,130],MU=[200,200,140];
 const P=o=>({h:1,w:1,tilt:0,smile:0,y:0,droop:0,l:1,r:1,love:0,bob:0,shk:0,blush:0,mouth:0,c:CY,...o});
@@ -91,6 +92,7 @@ export function buildMoves(){
 export function buildRegistry(){
   const reg=new Map(), byTag=new Map();
   for(const [id,d] of buildMoves()){ reg.set(id,d); byTag.set(d.tag,id); }
+  for(const [id,d] of [...buildMoves2(),...buildMoves3a(),...buildMoves3b()]){ if(reg.has(id)||byTag.has(d.tag)){ console.warn('[registry] v5 move skipped (name taken):',id); continue; } reg.set(id,d); byTag.set(d.tag,id); }
   const L=(id,cat,tag,[emo,glyph,motion,fx],o)=>{ reg.set(id,{...DEF,id,tag,cat,legacy:[emo,glyph,motion,fx||null],dur:D[motion]||2,groups:motion==='sip'||motion==='munch'?['consume']:[],whileTalking:false,...o,kf:[]}); };
   for(const [k,v] of OBJ) L('obj.'+k,'object',null,v,{pri:3,cd:25000});
   for(const [k,v] of GEST) L('gest.'+k,'gesture',null,v,{pri:6,cd:25000});

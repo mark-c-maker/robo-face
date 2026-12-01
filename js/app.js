@@ -8,6 +8,7 @@ import {Tasks,Notes} from './skills/tasks.js'; import {Files} from './skills/fil
 import {Sfx} from './audio/sfx.js'; import {buildRegistry,validateRegistry} from './anim/registry.js'; import {Choreo} from './anim/choreo.js';
 import {Mood} from './persona/mood.js'; import {Proactive} from './persona/proactive.js'; import {Director} from './persona/director.js';
 import {createUI} from './ui/sheet.js';
+import {bootV5,extendUI} from './v5/boot.js';
 
 const $=id=>document.getElementById(id), ls=localStorage, wait=ms=>new Promise(r=>setTimeout(r,ms));
 const WAKE=/\b(?:(?:hey|hay|hi|ok|okay|a)\s+)?(?:loo+ie?|lou+[ie]+s?|looey|lewie|luey|looi|loui|lui)\b/i, WAKE_G=new RegExp(WAKE.source,'gi');
@@ -32,7 +33,7 @@ const vision=new Vision(onVision);
 
 // ---------- UI ----------
 const storageNote=()=>store.persistent?'Saved on this device (IndexedDB).':'⚠ Browser storage is unavailable, so memory only lasts until you close this tab.';
-const ui=createUI({memory,tasks,notes,files,convo,actionlog,reg,choreo,mood,proactive,world:()=>vision.world,saveWorld:()=>{ ls.world=JSON.stringify(vision.world); },typed,stats:storageNote});
+const ui=createUI({memory,tasks,notes,files,convo,actionlog,reg,choreo,mood,proactive,world:()=>vision.world,saveWorld:()=>{ ls.world=JSON.stringify(vision.world); },typed,stats:storageNote,extend:extendUI});
 tools.confirmFn=q=>ui.confirm(q);
 function dots(){
   ui.dot('cam',vision.on?'on':'off','Camera '+(vision.on?'on':'off')); ui.dot('mic',mode==='off'?'off':'on','Microphone '+(mode==='off'?'off':'listening'));
@@ -47,9 +48,10 @@ function chime(){ try{ actx??=new AudioContext(); [660,880].forEach((f,i)=>{ con
 function uiBtn(){ $('talk').textContent={off:'Start',asleep:'Wake',awake:'Sleep'}[mode]; $('talk').classList.toggle('on',mode==='awake'); dots(); }
 function wake(){ if(mode==='awake') return; choreo.stop(); mode='awake'; chime(); hold(); uiBtn(); director.userActive(); face.setState('surprise'); status('Listening…');
   setTimeout(()=>{ if(mode==='awake'&&!busy&&choreo.idle) face.setState('listening'); },700); }
-function sleep(auto=false){ choreo.stop(); anim.stop(); mode='asleep'; turn++; busy=false; voice.stopSpeaking(); face.setTalking(false); face.setState('asleep'); status('Say “Hey LOOI”'); caption(''); uiBtn();
+const endGame=()=>{ try{ globalThis.__looi5?.games?.active&&globalThis.__looi5.games.stop('quit'); }catch{} }; // review: a gesture game never keeps running on a sleeping/off face
+function sleep(auto=false){ endGame(); choreo.stop(); anim.stop(); mode='asleep'; turn++; busy=false; voice.stopSpeaking(); face.setTalking(false); face.setState('asleep'); status('Say “Hey LOOI”'); caption(''); uiBtn();
   if(auto) choreo.play('fallasleep',{force:true,silent:true}); }
-function micOff(){ choreo.stop(); anim.stop(); mode='off'; turn++; busy=false; voice.stop(); face.setTalking(false); face.setState('asleep'); status('Tap Start'); uiBtn(); }
+function micOff(){ endGame(); choreo.stop(); anim.stop(); mode='off'; turn++; busy=false; voice.stop(); face.setTalking(false); face.setState('asleep'); status('Tap Start'); uiBtn(); }
 function barge(){ turn++; voice.stopSpeaking(); busy=false; face.setTalking(false); face.setState('listening'); status('Listening…'); }
 
 // ---------- reply parsing: emotions, effects, props, extra moves, hub actions ----------
@@ -100,6 +102,7 @@ bus.on('brain:tool',({name})=>{ status('Working on it… ('+name.replace(/_/g,' 
 
 // ---------- voice input ----------
 voice.cb=(t,fin)=>{
+  const G=globalThis.__looi5?.games; if(G?.active){ if(fin&&G.onUserText(t)) return; if(voice.speaking||Date.now()<echoUntil) return; } // v5: during a game, 'stop' ends it and LOOI's own countdown is never a wake word or barge-in
   if(mode==='asleep'){ if(WAKE.test(t)) wake(); return; }
   if(mode!=='awake') return;
   if((voice.speaking||Date.now()<echoUntil)&&isEcho(t)) return; // ignore its own voice
@@ -110,7 +113,7 @@ voice.cb=(t,fin)=>{
   const q=t.replace(WAKE_G,'').trim(); if(q.length>1) respond(q);
 };
 voice.onerr=m=>{ micOff(); status(m); face.setState('sad'); };
-setInterval(()=>{ if(mode==='awake'&&!busy&&!voice.speaking&&!ui.confirmPending&&Date.now()>deadline) sleep(true); },500);
+setInterval(()=>{ if(globalThis.__looi5?.games?.active) hold(); if(mode==='awake'&&!busy&&!voice.speaking&&!ui.confirmPending&&Date.now()>deadline) sleep(true); },500); // review: a running game (and 10 s after it) keeps LOOI awake
 $('talk').onclick=()=>{
   voice.unlock(); navigator.wakeLock?.request('screen').catch(()=>{});
   if(!ls.groq_key){ $('dlg').showModal(); return status('Add your Groq key first'); }
@@ -175,6 +178,7 @@ $('test').onclick=()=>{ ls.voice=$('voice').value; voice.unlock(); voice.speak("
 $('off').onclick=()=>{ $('dlg').close(); micOff(); };
 $('close').onclick=()=>$('dlg').close();
 
+bootV5({face,anim,choreo,reg,director,brain,tools,memory,convo,tasks,notes,files,mood,proactive,store,ui,vision,actionlog,sfx,voice,bus,typed,mode:()=>mode,muted:()=>muted}); // v5: never throws; v4 keeps working if it fails
 // ---------- heartbeat ----------
 setInterval(()=>{ mood.tick(); director.tick(); },1000);
 setMute(); uiBtn(); status(store.persistent?(Voice.problem()||'Tap Start'):storageNote());

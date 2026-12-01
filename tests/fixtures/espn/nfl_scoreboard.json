@@ -1,0 +1,301 @@
+{
+ "week": {
+  "number": 12
+ },
+ "events": [
+  {
+   "id": "401873094",
+   "date": "2026-12-01T01:15Z",
+   "name": "Carolina Panthers at Tampa Bay Buccaneers",
+   "shortName": "CAR @ TB",
+   "status": {
+    "clock": 0,
+    "displayClock": "0:00",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Mon, November 30th at 8:15 PM EST",
+     "shortDetail": "11/30 - 8:15 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401873094",
+     "date": "2026-12-01T01:15Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Mon, November 30th at 8:15 PM EST",
+       "shortDetail": "11/30 - 8:15 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "27",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "27",
+        "abbreviation": "TB",
+        "displayName": "Tampa Bay Buccaneers",
+        "shortDisplayName": "Buccaneers",
+        "location": "Tampa Bay",
+        "name": "Buccaneers",
+        "color": "bd1c36",
+        "alternateColor": "3e3a35"
+       }
+      },
+      {
+       "id": "29",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "29",
+        "abbreviation": "CAR",
+        "displayName": "Carolina Panthers",
+        "shortDisplayName": "Panthers",
+        "location": "Carolina",
+        "name": "Panthers",
+        "color": "0085ca",
+        "alternateColor": "000000"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873080",
+   "date": "2026-11-26T21:30Z",
+   "name": "Philadelphia Eagles at Dallas Cowboys",
+   "shortName": "PHI @ DAL",
+   "status": {
+    "clock": 0,
+    "displayClock": "0:00",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401873080",
+     "date": "2026-11-26T21:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "6",
+       "homeAway": "home",
+       "winner": false,
+       "score": "38",
+       "team": {
+        "id": "6",
+        "abbreviation": "DAL",
+        "displayName": "Dallas Cowboys",
+        "shortDisplayName": "Cowboys",
+        "location": "Dallas",
+        "name": "Cowboys",
+        "color": "002a5c",
+        "alternateColor": "b0b7bc"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "winner": true,
+       "score": "39",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "name": "Eagles",
+        "color": "06424d",
+        "alternateColor": "000000"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873083",
+   "date": "2026-11-27T20:00Z",
+   "name": "Denver Broncos at Pittsburgh Steelers",
+   "shortName": "DEN @ PIT",
+   "status": {
+    "clock": 0,
+    "displayClock": "0:00",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401873083",
+     "date": "2026-11-27T20:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "23",
+       "homeAway": "home",
+       "winner": true,
+       "score": "27",
+       "team": {
+        "id": "23",
+        "abbreviation": "PIT",
+        "displayName": "Pittsburgh Steelers",
+        "shortDisplayName": "Steelers",
+        "location": "Pittsburgh",
+        "name": "Steelers",
+        "color": "000000",
+        "alternateColor": "ffb612"
+       }
+      },
+      {
+       "id": "7",
+       "homeAway": "away",
+       "winner": false,
+       "score": "5",
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Broncos",
+        "shortDisplayName": "Broncos",
+        "location": "Denver",
+        "name": "Broncos",
+        "color": "0a2343",
+        "alternateColor": "fc4c02"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873085",
+   "date": "2026-11-29T18:00Z",
+   "name": "Baltimore Ravens at Houston Texans",
+   "shortName": "BAL @ HOU",
+   "status": {
+    "clock": 270,
+    "displayClock": "4:30",
+    "period": 5,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final/OT",
+     "shortDetail": "Final/OT"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401873085",
+     "date": "2026-11-29T18:00Z",
+     "status": {
+      "clock": 270,
+      "displayClock": "4:30",
+      "period": 5,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final/OT",
+       "shortDetail": "Final/OT"
+      }
+     },
+     "competitors": [
+      {
+       "id": "34",
+       "homeAway": "home",
+       "winner": true,
+       "score": "26",
+       "team": {
+        "id": "34",
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans",
+        "shortDisplayName": "Texans",
+        "location": "Houston",
+        "name": "Texans",
+        "color": "021018",
+        "alternateColor": "eb0028"
+       }
+      },
+      {
+       "id": "33",
+       "homeAway": "away",
+       "winner": false,
+       "score": "23",
+       "team": {
+        "id": "33",
+        "abbreviation": "BAL",
+        "displayName": "Baltimore Ravens",
+        "shortDisplayName": "Ravens",
+        "location": "Baltimore",
+        "name": "Ravens",
+        "color": "29126f",
+        "alternateColor": "000000"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

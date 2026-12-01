@@ -103,6 +103,7 @@ export function createUI(d){
         h('h4',{},'Storage'),h('p',{class:'dim'},d.stats())];
     },
   };
+  d.extend?.({R,TABS,render,close,confirm,toast,h,row,btn,input}); // v5: Services tab plugs in here
   let rid=0; // only the newest render may touch the DOM, so a slow earlier render can't clobber what the user is typing
   async function render(){
     const my=++rid;

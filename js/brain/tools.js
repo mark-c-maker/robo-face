@@ -27,7 +27,7 @@ export class Tools{
   register(def){ if(this.t.has(def.name)) throw new Error('duplicate tool '+def.name); if(!def.name||!def.run) throw new Error('bad tool'); this.t.set(def.name,def); return this; }
   has(n){ return this.t.has(n); }
   names(){ return [...this.t.keys()]; }
-  specs(){ return [...this.t.values()].map(d=>({type:'function',function:{name:d.name,description:d.description,parameters:d.parameters||{type:'object',properties:{}}}})); }
+  specs(only){ return [...this.t.values()].filter(d=>!only||only.has(d.name)).map(d=>({type:'function',function:{name:d.name,description:d.description,parameters:d.parameters||{type:'object',properties:{}}}})); }
   // -> {ok:true,result} | {ok:false,error,denied?}
   async run(name,rawArgs,{source='ai'}={}){
     const d=this.t.get(name);
@@ -38,7 +38,7 @@ export class Tools{
     catch{ return done('error',{ok:false,error:'arguments were not valid JSON'},rawArgs); }
     const bad=validate(d.parameters,args); if(bad) return done('error',{ok:false,error:bad},args);
     if(d.confirm){
-      const q=d.confirm(args);
+      const q=await d.confirm(args,this.ctx);
       if(q){ let yes=false; try{ yes=await this.confirmFn(q,{tool:name,args}); }catch{ yes=false; }
         if(!yes) return done('denied',{ok:false,denied:true,error:'The user did not approve this action.'},args); }
     }

@@ -1,0 +1,1013 @@
+{
+ "team": {
+  "id": "21",
+  "abbreviation": "PHI",
+  "displayName": "Philadelphia Eagles",
+  "location": "Philadelphia",
+  "name": "Eagles",
+  "color": "06424d",
+  "groups": {
+   "id": "1",
+   "parent": {
+    "id": "7"
+   },
+   "isConference": false
+  }
+ },
+ "events": [
+  {
+   "id": "401872929",
+   "date": "2026-09-13T20:25Z",
+   "name": "Washington Commanders at Philadelphia Eagles",
+   "shortName": "WSH @ PHI",
+   "competitions": [
+    {
+     "id": "401872929",
+     "date": "2026-09-13T20:25Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 24,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "28",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 22,
+        "displayValue": "22"
+       },
+       "team": {
+        "id": "28",
+        "abbreviation": "WSH",
+        "displayName": "Washington Commanders",
+        "shortDisplayName": "Commanders",
+        "location": "Washington",
+        "nickname": "Commanders"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872939",
+   "date": "2026-09-20T17:00Z",
+   "name": "Philadelphia Eagles at Tennessee Titans",
+   "shortName": "PHI @ TEN",
+   "competitions": [
+    {
+     "id": "401872939",
+     "date": "2026-09-20T17:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "10",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 20,
+        "displayValue": "20"
+       },
+       "team": {
+        "id": "10",
+        "abbreviation": "TEN",
+        "displayName": "Tennessee Titans",
+        "shortDisplayName": "Titans",
+        "location": "Tennessee",
+        "nickname": "Titans"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 24,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872963",
+   "date": "2026-09-29T00:15Z",
+   "name": "Philadelphia Eagles at Chicago Bears",
+   "shortName": "PHI @ CHI",
+   "competitions": [
+    {
+     "id": "401872963",
+     "date": "2026-09-29T00:15Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "3",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 27,
+        "displayValue": "27"
+       },
+       "team": {
+        "id": "3",
+        "abbreviation": "CHI",
+        "displayName": "Chicago Bears",
+        "shortDisplayName": "Bears",
+        "location": "Chicago",
+        "nickname": "Bears"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 7,
+        "displayValue": "7"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872970",
+   "date": "2026-10-04T17:00Z",
+   "name": "Los Angeles Rams at Philadelphia Eagles",
+   "shortName": "LAR @ PHI",
+   "competitions": [
+    {
+     "id": "401872970",
+     "date": "2026-10-04T17:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 20,
+        "displayValue": "20"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "14",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 24,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "14",
+        "abbreviation": "LAR",
+        "displayName": "Los Angeles Rams",
+        "shortDisplayName": "Rams",
+        "location": "Los Angeles",
+        "nickname": "Rams"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872981",
+   "date": "2026-10-11T13:30Z",
+   "name": "Philadelphia Eagles at Jacksonville Jaguars",
+   "shortName": "PHI VS JAX",
+   "competitions": [
+    {
+     "id": "401872981",
+     "date": "2026-10-11T13:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "30",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 19,
+        "displayValue": "19"
+       },
+       "team": {
+        "id": "30",
+        "abbreviation": "JAX",
+        "displayName": "Jacksonville Jaguars",
+        "shortDisplayName": "Jaguars",
+        "location": "Jacksonville",
+        "nickname": "Jaguars"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 17,
+        "displayValue": "17"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872998",
+   "date": "2026-10-18T17:00Z",
+   "name": "Carolina Panthers at Philadelphia Eagles",
+   "shortName": "CAR @ PHI",
+   "competitions": [
+    {
+     "id": "401872998",
+     "date": "2026-10-18T17:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 14,
+        "displayValue": "14"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "29",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 25,
+        "displayValue": "25"
+       },
+       "team": {
+        "id": "29",
+        "abbreviation": "CAR",
+        "displayName": "Carolina Panthers",
+        "shortDisplayName": "Panthers",
+        "location": "Carolina",
+        "nickname": "Panthers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873009",
+   "date": "2026-10-27T00:15Z",
+   "name": "Dallas Cowboys at Philadelphia Eagles",
+   "shortName": "DAL @ PHI",
+   "competitions": [
+    {
+     "id": "401873009",
+     "date": "2026-10-27T00:15Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 21,
+        "displayValue": "21"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "6",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 38,
+        "displayValue": "38"
+       },
+       "team": {
+        "id": "6",
+        "abbreviation": "DAL",
+        "displayName": "Dallas Cowboys",
+        "shortDisplayName": "Cowboys",
+        "location": "Dallas",
+        "nickname": "Cowboys"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873035",
+   "date": "2026-11-02T01:20Z",
+   "name": "Philadelphia Eagles at Washington Commanders",
+   "shortName": "PHI @ WSH",
+   "competitions": [
+    {
+     "id": "401873035",
+     "date": "2026-11-02T01:20Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "28",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 27,
+        "displayValue": "27"
+       },
+       "team": {
+        "id": "28",
+        "abbreviation": "WSH",
+        "displayName": "Washington Commanders",
+        "shortDisplayName": "Commanders",
+        "location": "Washington",
+        "nickname": "Commanders"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 10,
+        "displayValue": "10"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873044",
+   "date": "2026-11-08T18:00Z",
+   "name": "New York Giants at Philadelphia Eagles",
+   "shortName": "NYG @ PHI",
+   "competitions": [
+    {
+     "id": "401873044",
+     "date": "2026-11-08T18:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 11,
+        "displayValue": "11"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "19",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 19,
+        "displayValue": "19"
+       },
+       "team": {
+        "id": "19",
+        "abbreviation": "NYG",
+        "displayName": "New York Giants",
+        "shortDisplayName": "Giants",
+        "location": "New York",
+        "nickname": "Giants"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873076",
+   "date": "2026-11-22T18:00Z",
+   "name": "Pittsburgh Steelers at Philadelphia Eagles",
+   "shortName": "PIT @ PHI",
+   "competitions": [
+    {
+     "id": "401873076",
+     "date": "2026-11-22T18:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 19,
+        "displayValue": "19"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "23",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 16,
+        "displayValue": "16"
+       },
+       "team": {
+        "id": "23",
+        "abbreviation": "PIT",
+        "displayName": "Pittsburgh Steelers",
+        "shortDisplayName": "Steelers",
+        "location": "Pittsburgh",
+        "nickname": "Steelers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873080",
+   "date": "2026-11-26T21:30Z",
+   "name": "Philadelphia Eagles at Dallas Cowboys",
+   "shortName": "PHI @ DAL",
+   "competitions": [
+    {
+     "id": "401873080",
+     "date": "2026-11-26T21:30Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "6",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 38,
+        "displayValue": "38"
+       },
+       "team": {
+        "id": "6",
+        "abbreviation": "DAL",
+        "displayName": "Dallas Cowboys",
+        "shortDisplayName": "Cowboys",
+        "location": "Dallas",
+        "nickname": "Cowboys"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 39,
+        "displayValue": "39"
+       },
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873104",
+   "date": "2026-12-06T21:05Z",
+   "name": "Philadelphia Eagles at Arizona Cardinals",
+   "shortName": "PHI @ ARI",
+   "competitions": [
+    {
+     "id": "401873104",
+     "date": "2026-12-06T21:05Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sun, December 6th at 4:05 PM EST",
+       "shortDetail": "12/6 - 4:05 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "22",
+       "homeAway": "home",
+       "team": {
+        "id": "22",
+        "abbreviation": "ARI",
+        "displayName": "Arizona Cardinals",
+        "shortDisplayName": "Cardinals",
+        "location": "Arizona",
+        "nickname": "Cardinals"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873114",
+   "date": "2026-12-13T18:00Z",
+   "name": "Indianapolis Colts at Philadelphia Eagles",
+   "shortName": "IND @ PHI",
+   "competitions": [
+    {
+     "id": "401873114",
+     "date": "2026-12-13T18:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sun, December 13th at 1:00 PM EST",
+       "shortDetail": "12/13 - 1:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "11",
+       "homeAway": "away",
+       "team": {
+        "id": "11",
+        "abbreviation": "IND",
+        "displayName": "Indianapolis Colts",
+        "shortDisplayName": "Colts",
+        "location": "Indianapolis",
+        "nickname": "Colts"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873125",
+   "date": "2026-12-19T22:00Z",
+   "name": "Seattle Seahawks at Philadelphia Eagles",
+   "shortName": "SEA @ PHI",
+   "competitions": [
+    {
+     "id": "401873125",
+     "date": "2026-12-19T22:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sat, December 19th at 5:00 PM EST",
+       "shortDetail": "12/19 - 5:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "26",
+       "homeAway": "away",
+       "team": {
+        "id": "26",
+        "abbreviation": "SEA",
+        "displayName": "Seattle Seahawks",
+        "shortDisplayName": "Seahawks",
+        "location": "Seattle",
+        "nickname": "Seahawks"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873140",
+   "date": "2026-12-25T01:15Z",
+   "name": "Houston Texans at Philadelphia Eagles",
+   "shortName": "HOU @ PHI",
+   "competitions": [
+    {
+     "id": "401873140",
+     "date": "2026-12-25T01:15Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Thu, December 24th at 8:15 PM EST",
+       "shortDetail": "12/24 - 8:15 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      },
+      {
+       "id": "34",
+       "homeAway": "away",
+       "team": {
+        "id": "34",
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans",
+        "shortDisplayName": "Texans",
+        "location": "Houston",
+        "nickname": "Texans"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873170",
+   "date": "2027-01-04T01:20Z",
+   "name": "Philadelphia Eagles at San Francisco 49ers",
+   "shortName": "PHI @ SF",
+   "competitions": [
+    {
+     "id": "401873170",
+     "date": "2027-01-04T01:20Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sun, January 3rd at 8:20 PM EST",
+       "shortDetail": "1/3 - 8:20 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "25",
+       "homeAway": "home",
+       "team": {
+        "id": "25",
+        "abbreviation": "SF",
+        "displayName": "San Francisco 49ers",
+        "shortDisplayName": "49ers",
+        "location": "San Francisco",
+        "nickname": "49ers"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873182",
+   "date": "2027-01-10T05:00Z",
+   "name": "Philadelphia Eagles at New York Giants",
+   "shortName": "PHI @ NYG",
+   "competitions": [
+    {
+     "id": "401873182",
+     "date": "2027-01-10T05:00Z",
+     "status": {
+      "clock": 0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "1/10 - TBD",
+       "shortDetail": "TBD"
+      }
+     },
+     "competitors": [
+      {
+       "id": "19",
+       "homeAway": "home",
+       "team": {
+        "id": "19",
+        "abbreviation": "NYG",
+        "displayName": "New York Giants",
+        "shortDisplayName": "Giants",
+        "location": "New York",
+        "nickname": "Giants"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "nickname": "Eagles"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

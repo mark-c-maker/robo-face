@@ -1,0 +1,46 @@
+/* Gesture games (js/ui/games.js): on-face overlay + ☰ Games tab. Phone width 360-412 px, tap targets >= 40 px, colours from style.css. */
+.gm-ov{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;max-width:420px;margin:0 auto;box-sizing:border-box;
+  background:rgba(17,26,36,.92);border:1px solid #27394d;border-radius:18px;padding:10px 12px 12px;color:#cfe8f5;text-align:center;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.gm-ov[hidden]{display:none}
+body.view-chat .gm-ov{z-index:60}
+.gm-top{display:flex;align-items:center;gap:8px;text-align:left}
+.gm-title{font-weight:700;font-size:.95rem;white-space:nowrap}
+.gm-score{flex:1;min-width:0;font-size:.82rem;color:#9fb6c6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-x{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid #27394d;background:#05070b;color:#cfe8f5;font-size:1.1rem;line-height:1;cursor:pointer}
+.gm-big{font-size:2.3rem;font-weight:800;color:#78dcff;min-height:1.2em;margin:6px 0 2px;line-height:1.15;word-break:break-word}
+.gm-big:empty{display:none}
+.gm-reveal{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}
+.gm-reveal[hidden]{display:none}
+.gm-hand{display:flex;flex-direction:column;align-items:center;min-width:92px;padding:6px 10px;border:2px solid #27394d;border-radius:16px;background:#05070b;animation:gm-pop .25s ease-out}
+.gm-hand.won{border-color:#78dcff;box-shadow:0 0 14px rgba(120,220,255,.45)}
+.gm-hand small{color:#9fb6c6;font-size:.8rem}
+.gm-emo{font-size:3rem;line-height:1.1}
+.gm-vs{color:#9fb6c6;font-weight:700}
+.gm-msg{margin:4px 0;font-size:1rem;min-height:1.2em}
+.gm-msg:empty{display:none}
+.gm-see{font-size:.85rem;color:#9fb6c6;min-height:1em}
+.gm-bar{height:8px;border-radius:4px;background:#05070b;border:1px solid #27394d;overflow:hidden;margin:6px 0}
+.gm-bar[hidden]{display:none}
+.gm-bar i{display:block;height:100%;width:100%;background:#78dcff}
+.gm-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.gm-acts:empty{display:none}
+.gm-acts .gm-btn{margin-top:6px}
+.gm-btn{min-height:44px;min-width:44px;padding:8px 16px;border-radius:12px;border:1px solid #27394d;background:#111a24;color:#cfe8f5;font-size:.95rem;cursor:pointer}
+.gm-btn.primary{background:#78dcff;color:#021018;border:0;font-weight:700}
+.gm-btn.sm{min-height:40px;padding:6px 12px;font-size:.85rem}
+@keyframes gm-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.gm-hand{animation:none}}
+/* ☰ Games tab */
+.gm-tab{display:flex;flex-direction:column;gap:10px}
+.gm-card{background:#111a24;border:1px solid #27394d;border-radius:14px;padding:12px}
+.gm-card-h{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:#cfe8f5}
+.gm-ico{font-size:1.4rem;white-space:nowrap}
+.gm-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gm-row select{min-height:44px;flex:1;min-width:0;border-radius:12px;border:1px solid #27394d;background:#05070b;color:#cfe8f5;padding:0 10px;font-size:.95rem}
+.gm-stats{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:.85rem;color:#9fb6c6}
+.gm-rules{margin-top:8px;font-size:.88rem;color:#cfe8f5}
+.gm-rules summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:#78dcff}
+.gm-rules ul{margin:4px 0 0;padding-left:18px}
+.gm-note{background:#05070b;border:1px solid #27394d;border-radius:12px;padding:8px 10px;margin:0;font-size:.88rem}
+.gm-live{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#05070b;border:1px solid #78dcff;border-radius:12px;padding:6px 6px 6px 12px}

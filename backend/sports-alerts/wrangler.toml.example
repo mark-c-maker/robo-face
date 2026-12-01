@@ -1,0 +1,19 @@
+# Copy to wrangler.toml (keep wrangler.toml out of git if you put anything private in it).
+# OPTIONAL helper for LOOI sports alerts. Not deployed or tested live by the LOOI project: see README.md.
+name = "looi-sports-alerts"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["* * * * *"]   # every minute; the worker itself only does real work every 15 min unless a game is on or about to start
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "PUT-YOUR-KV-NAMESPACE-ID-HERE"   # wrangler kv namespace create STATE
+
+[vars]
+# Teams to watch (ESPN ids). Leagues: nfl cfb nba wnba mcbb wcbb mlb nhl mch mls epl. group = college conference id (optional, keeps requests small).
+TEAMS = '[{"league":"nfl","id":"21","name":"Eagles","location":"Philadelphia"},{"league":"cfb","id":"213","name":"Penn State","location":"Penn State","group":"5"}]'
+
+# Secrets (NOT here): wrangler secret put NTFY_TOPIC   (a long random topic name; anyone who knows it can read your alerts)
+#                    wrangler secret put NTFY_TOKEN   (optional ntfy account token; recommended, see README)

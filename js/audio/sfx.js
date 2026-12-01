@@ -18,6 +18,7 @@ export class Sfx{
   play(name){ if(!this.on) return false; const fn=LIB[name]; if(!fn) return false; try{ fn(this); return true; }catch(e){ console.warn('[sfx]',name,e); return false; } }
 }
 const seq=(s,notes,o={})=>notes.forEach((f,i)=>s.tone({f,d:o.d||.12,type:o.type||'sine',v:o.v||.1,at:i*(o.gap||.1)}));
+import {extendLib} from './sfx2.js';
 export const LIB={
   blip:s=>s.tone({f:880,d:.08}), chirp:s=>s.tone({f:600,f2:1200,d:.14,type:'triangle'}), pop:s=>s.tone({f:400,f2:900,d:.07,type:'square',v:.07}),
   hello:s=>seq(s,[660,880,1100],{gap:.09}), bye:s=>seq(s,[880,660,440],{gap:.11}),
@@ -43,3 +44,4 @@ export const LIB={
   tick:s=>s.tone({f:1800,d:.03,type:'square',v:.04}), drum:s=>{ for(let i=0;i<4;i++) s.tone({f:140,f2:80,d:.1,v:.1,at:i*.12}); },
   beat:s=>s.tone({f:120,f2:60,d:.12,v:.12}), tap:s=>s.tone({f:500,f2:350,d:.05,type:'square',v:.05}),
 };
+extendLib(LIB); // v5 sounds (js/audio/sfx2.js)

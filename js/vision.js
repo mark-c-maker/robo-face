@@ -35,6 +35,6 @@ export class Vision{
       if(this.dk===8) this.cb({type:'dark'}); if(this.br===8) this.cb({type:'bright'});
       this.cb({type:'tick'});
     }catch(e){ console.warn('[vision]',e); }
-    setTimeout(this.loop,280);
+    setTimeout(this.loop,this.interval||280); // v5: battery saver / printer watch may slow this
   };
 }

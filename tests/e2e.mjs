@@ -7,9 +7,11 @@ const srv=http.createServer((q,s)=>{ const f=path.join(ROOT,q.url.split('?')[0].
 await new Promise(r=>srv.listen(0,r)); const URL_=`http://localhost:${srv.address().port}/index.html`;
 let pass=0,fail=0; const ok=(c,m)=>{ if(c){ pass++; console.log('  ✓',m); } else{ fail++; console.log('  ✗ FAIL:',m); } };
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const browser=await pw.chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+const LAUNCH={args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']};
+// Playwright's own Chromium if installed (npx playwright install chromium), otherwise an installed Edge or Chrome (no extra download on Windows).
+let browser; for(const o of [{},{channel:'msedge'},{channel:'chrome'}]){ try{ browser=await pw.chromium.launch({...LAUNCH,...o}); break; }catch(e){ if(o.channel==='chrome') throw e; } }
 const ctx=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true}); const page=await ctx.newPage();
-const errors=[]; page.on('pageerror',e=>errors.push('pageerror: '+e.message)); page.on('console',m=>{ if(m.type()==='error'&&!/Failed to load resource|net::ERR/.test(m.text())) errors.push('console.error: '+m.text()); });
+const errors=[]; page.on('pageerror',e=>errors.push('pageerror: '+e.message)); page.on('console',m=>{ if(m.type()==='error'&&!/Failed to load resource|net::ERR|^INFO: Created TensorFlow Lite/.test(m.text())) errors.push('console.error: '+m.text()); });
 await ctx.addInitScript(()=>{
   window.__spoken=[]; const synth={speak(u){ window.__spoken.push(u.text); setTimeout(()=>u.onend&&u.onend(),30); },cancel(){},getVoices:()=>[],onvoiceschanged:null,speaking:false};
   Object.defineProperty(window,'speechSynthesis',{value:synth,configurable:true});
@@ -21,6 +23,8 @@ await ctx.addInitScript(()=>{
 let groqQueue=[]; const groqLog=[];
 await page.route('https://api.groq.com/**',async route=>{ const body=JSON.parse(route.request().postData()); groqLog.push(body); const next=groqQueue.shift()||{content:'[happy] (no script)'};
   await route.fulfill({status:next.status||200,contentType:'application/json',body:JSON.stringify(next.status?{error:{message:'x'}}:{choices:[{message:{content:next.content??null,...(next.tool_calls?{tool_calls:next.tool_calls}:{})}}]})}); });
+// v5: no real third-party traffic in tests. ESPN (which also blocks headless browsers at its CDN), Spotify, Open-Meteo and MediaPipe get canned answers.
+const extLog=[]; await page.route(/^https:\/\/(site\.api\.espn\.com|api\.spotify\.com|accounts\.spotify\.com|api\.open-meteo\.com|geocoding-api\.open-meteo\.com|sports\.core\.api\.espn\.com)\//,async route=>{ extLog.push(route.request().url()); await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({events:[],items:[],results:[]})}); });
 const tc=(name,args,id='t1')=>({tool_calls:[{id,type:'function',function:{name,arguments:JSON.stringify(args)}}]});
 const L=()=>page.evaluate(()=>window.__looi);
 const ev=(fn,arg)=>page.evaluate(fn,arg);
@@ -36,7 +40,7 @@ await page.click('#sheet-close');
 console.log('B. typed chat → remember tool → provenance + persistence across reload');
 groqQueue=[{...tc('remember',{text:'Likes lo-fi music',category:'preference',quote:'I really like lo-fi music'})},{content:'[happy] Lo-fi it is.'}];
 await typed('I really like lo-fi music, remember that'); await wait(600);
-ok((await ev(()=>document.getElementById('caption').textContent)).includes('Lo-fi it is'),'caption shows reply'); ok(groqLog[0].tools.length>=20&&groqLog[0].messages.at(-1).content.includes('[now:'),'request carries tools + context');
+ok((await ev(()=>document.getElementById('caption').textContent)).includes('Lo-fi it is'),'caption shows reply'); ok(groqLog[0].tools.some(t=>t.function.name==='remember')&&groqLog[0].tools.length<20&&groqLog[0].messages.at(-1).content.includes('[now:'),'request carries the routed tools (v5: only what is needed) + context');
 let mem=await ev(()=>window.__looi.memory.all()); ok(mem.length===1&&mem[0].source==='user'&&mem[0].quote.includes('lo-fi'),'memory saved with quote + source=user');
 await page.click('#menu'); await page.click('.tab:has-text("Memory")'); await wait(150); ok((await page.textContent('#sheet-body')).includes('Likes lo-fi music')&&(await page.textContent('#sheet-body')).includes('you said it'),'Memory tab shows it labelled'); await page.click('#sheet-close');
 await page.reload(); await wait(800); mem=await ev(()=>window.__looi.memory.all()); ok(mem.length===1,'memory survives reload'); ok(await ev(()=>window.__looi.brain.hist.length)===2,'short-term history re-seeded after reload');
@@ -81,12 +85,38 @@ ok(await ev(()=>window.__looi.state().mode)==='awake','woke up on arrival'); ok(
 ok(groqLog.at(-1).messages.at(-1).content.includes('walked in'),'AI was told the event'); ok(groqLog.at(-1).tools===undefined,'proactive turn sent no tools');
 
 console.log('I. moves library + touch + camera failure handling + mute');
-await page.click('#menu'); await page.click('.tab:has-text("Moves")'); await page.click('#sheet-body button[title="sneeze"]'); await wait(700); ok(await ev(()=>window.__looi.choreo.current==='sneeze'||window.__looi.choreo.last.has('sneeze')),'library button plays the move');
+await page.click('#menu'); await page.click('.tab:has-text("Moves")'); await page.fill('#sheet-body input',''); await page.click('#sheet-body .chip:text-is("sneeze")'); await page.click('#sheet-body .mvdetail button'); await wait(700); ok(await ev(()=>window.__looi.choreo.current==='sneeze'||window.__looi.choreo.last.has('sneeze')),'library button plays the move');
 await ev(()=>window.__looi.choreo.stop()); const cv=await page.$('#face'); const bb=await cv.boundingBox(); await page.mouse.click(bb.x+100,bb.y+300); await wait(150); ok(await ev(()=>window.__looi.choreo.last.has('boop')),'tap → boop');
-await page.click('#cam'); await wait(2500); ok((await page.textContent('#status')).length>0&&!(await ev(()=>window.__looi.vision.on)),'camera/vision failure is reported, app keeps running');
+await page.click('#cam'); for(let i=0;i<40&&!(await ev(()=>window.__looi.vision.on||/fail/i.test(document.getElementById('status').textContent)));i++) await wait(500);
+{ const camOn=await ev(()=>window.__looi.vision.on), st=await page.textContent('#status'); // CDN reachable + fake camera → it really starts; otherwise the failure must be reported
+  ok(camOn||/fail/i.test(st),camOn?'camera + MediaPipe started (fake device)':'camera/vision failure is reported, app keeps running');
+  if(camOn){ await wait(2500); ok(await ev(()=>window.__looi5.tap.ts>0&&window.__looi5.tap.live),'v5 vision tap receives frames from the same models (no duplicate load)'); await page.click('#cam'); await wait(300); ok(!(await ev(()=>window.__looi.vision.on)),'camera turns off'); } }
 await page.click('#mute'); ok(await ev(()=>window.__looi.sfx.on===false),'mute silences sound effects too'); await page.click('#mute');
 
 console.log('J. key errors surface to the user');
 groqQueue=[{status:401}]; await ev(()=>window.__looi.state()); await typed('hello'); await wait(500); ok((await page.textContent('#status')).includes('rejected the key'),'401 → clear message');
-console.log('K. page health'); ok(errors.length===0,'no page/console errors'+(errors.length?': '+errors.join(' | '):''));
+console.log('K. v5 part 2: modes, new tabs, tools behave honestly without accounts/camera');
+const v5=await ev(()=>({ok:!!window.__looi5,failed:window.__looi5?.failed||[],stats:window.__looi.reg.stats(),tabs:[...document.querySelectorAll('#sheet-tabs .tab')].map(t=>t.textContent)}));
+ok(v5.ok&&v5.failed.length===0,'every v5 feature installed'+(v5.failed.length?': failed '+v5.failed.join(', '):'')); ok(v5.stats.total>=300,`animation registry ${JSON.stringify(v5.stats)} (target 300+)`);
+await page.click('#menu'); const tabs=await ev(()=>[...document.querySelectorAll('#sheet-tabs .tab')].map(t=>t.textContent));
+for(const t of ['Services','Home','Music','Sports','Printer','Games']){ ok(tabs.includes(t),`tab "${t}" exists`); if(!tabs.includes(t)) continue; await page.click(`.tab:text-is("${t}")`); await wait(400); const txt=await page.textContent('#sheet-body'); ok(txt.length>20&&!txt.includes('[object')&&!/\bundefined\b/.test(txt)&&!txt.includes('NaN'),`tab "${t}" renders cleanly`); }
+await page.click('.tab:text-is("Me")'); await wait(300); ok(/battery/i.test(await page.textContent('#sheet-body')),'Me tab shows battery awareness (real status or "not supported")');
+await page.click('.tab:text-is("Memory")'); await wait(300); ok(/objects/i.test(await page.textContent('#sheet-body')),'Memory tab has the learned-objects section'); await page.click('#sheet-close');
+// Eyes ↔ Chat
+await page.click('#viewtog button[data-view="chat"]'); await wait(300); ok(await ev(()=>document.body.classList.contains('view-chat')&&!document.getElementById('chatview').hidden),'chat view opens from the face screen');
+ok((await page.textContent('#chatview')).includes('Lo-fi it is')||(await ev(()=>document.querySelectorAll('#chatview [class*=msg], #chatview li, #chatview .m').length))>0,'chat view shows the existing conversation');
+groqQueue=[{content:'[happy] Typed in chat mode, got it.'}]; await page.fill('#chatview input','hello from chat mode'); await page.keyboard.press('Enter'); await wait(900);
+ok((await page.textContent('#chatview')).includes('Typed in chat mode'),'reply appears in chat view'); ok((await page.inputValue('#chatview input'))==='','input cleared after send');
+const histN=await ev(()=>window.__looi.brain.hist.length); await page.click('#viewtog button[data-view="eyes"]'); await wait(300); ok(await ev(()=>!document.body.classList.contains('view-chat')),'back to eyes'); ok(await ev(()=>window.__looi.brain.hist.length)===histN,'switching views keeps the conversation');
+await page.click('#viewtog button[data-view="chat"]'); await page.reload(); await wait(1200); ok(await ev(()=>document.body.classList.contains('view-chat')),'view choice survives reload'); await page.click('#viewtog button[data-view="eyes"]'); await wait(200);
+// honest tool behaviour with nothing connected
+const T=(n,a)=>ev(([n,a])=>window.__looi.tools.run(n,a,{source:'test'}),[n,a]);
+let r=await T('music_now',{}); ok(r.ok===false&&/spotify|connect|services/i.test(r.error||''),'Spotify not connected → says so (no invented song): '+(r.error||'').slice(0,60));
+r=await T('object_learn',{name:'screwdriver'}); ok(r.ok===false,'teach-an-object with the camera off → refuses honestly: '+String(r.error||r.question||'').slice(0,60)); ok((await ev(()=>window.__looi.store.all('objects'))).length===0,'nothing saved');
+r=await T('printer_status',{}); ok(r.ok===false||/not (set up|configured)|no camera/i.test(JSON.stringify(r)),'printer not set up → says so');
+r=await T('game_start',{game:'rps'}); ok(r.ok===false&&/camera/i.test(JSON.stringify(r)),'game needs the camera → says so');
+r=await T('battery_status',{}); ok(r&&(r.supported===false||typeof r.level==='number'||typeof r.level_pct==='number'||r.ok===false),'battery_status returns real data or "unsupported": '+JSON.stringify(r).slice(0,80));
+r=await T('sports_scores',{}); ok(r&&r.ok!==undefined&&!/touchdown|won|lost/i.test(JSON.stringify(r)),'sports tool answers from the (stubbed, empty) data without inventing games: '+JSON.stringify(r).slice(0,90)); ok(extLog.some(u=>u.includes('espn')),'sports talked to ESPN (stubbed in this test)');
+ok(!extLog.some(u=>/\/teams\/\d+(\?|$)/.test(u)),'no request to ESPN /teams/<id> (blocked by CORS in real browsers)');
+console.log('L. page health'); ok(errors.length===0,'no page/console errors'+(errors.length?': '+errors.join(' | '):''));
 await browser.close(); srv.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);

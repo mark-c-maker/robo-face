@@ -1,0 +1,20 @@
+/* Learned objects block in the Memory tab (js/ui/objects.js). Phone width 360-412 px, tap targets >= 40 px, colours from style.css. */
+.ob{margin-top:14px;border-top:1px solid #27394d;padding-top:4px}
+.ob h4{margin:14px 0 6px;color:#cfe8f5}
+.ob-item{display:flex;align-items:center;gap:10px;background:#111a24;border:1px solid #27394d;border-radius:12px;padding:8px 10px;margin:6px 0;min-width:0}
+.ob-thumb{width:44px;height:44px;flex:0 0 44px;border-radius:8px;object-fit:cover;background:#05070b;border:1px solid #27394d;image-rendering:pixelated}
+.ob-thumb.none{display:flex;align-items:center;justify-content:center;color:#5d7488;font-weight:700}
+.ob-main{flex:1;min-width:0}
+.ob-main .t{color:#cfe8f5;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob-main .dim{font-size:.78rem;overflow-wrap:anywhere}
+.ob-weak{font-size:.74rem;color:#ffb36b}
+.ob-acts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ob-item .ob-acts{flex:0 0 auto;margin:0}
+.ob-btn{min-height:40px;min-width:44px;padding:6px 12px;border-radius:12px;border:1px solid #27394d;background:#05070b;color:#cfe8f5;font-size:.9rem}
+.ob-btn.primary{background:#78dcff;color:#021018;border:0;font-weight:700}
+.ob-edit{background:#111a24;border:1px solid #78dcff;border-radius:12px;padding:8px 10px;margin:6px 0}
+.ob-edit .fld{display:block;margin:4px 0;font-size:.85rem;color:#9fb6c6}
+.ob-edit input{display:block;width:100%;box-sizing:border-box;min-height:40px;margin-top:2px}
+.ob-chk{display:flex;align-items:center;gap:10px;min-height:40px;padding:2px 0;color:#cfe8f5}
+.ob-chk input[type=checkbox]{width:22px;height:22px;flex:0 0 22px}
+.ob-num{width:72px;min-height:40px;box-sizing:border-box}
