@@ -28,7 +28,7 @@ export class Voice{
     return new Promise(res=>{
       const u=new SpeechSynthesisUtterance(text.replace(/\blooi\b/gi,'Louie').replace(/[*_#`]/g,'')); // say it LOO-ee
       const v=this.pick(); if(v){ u.voice=v; u.lang=v.lang; }
-      [u.rate,u.pitch]=STYLE[mood]||[1,.92];
+      [u.rate,u.pitch]=STYLE[mood]||[1,.92]; const k=this.styleFn?.(mood); if(k){ u.rate*=k.rate||1; u.pitch*=k.pitch||1; } // v5: personality (calmer in serious mode)
       const done=()=>{ clearTimeout(t); this.speaking=false; res(); }, t=setTimeout(done,Math.max(6000,text.length*120));
       u.onend=done; u.onerror=done; this.speaking=true; speechSynthesis.speak(u);
     });

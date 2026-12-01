@@ -8,7 +8,13 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export const FALLBACKS=['openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.3-70b-versatile'];
 const isOss=m=>/gpt-oss/.test(m), MAX_ROUNDS=5, HIST_MAX=10;
 // Strong, specific claims only (so casual "noted!" doesn't trigger a re-check).
-export const CLAIM=/\b(i['’]?ve|i have|i just|i went ahead and)\s+(saved|created|added|set|written|wrote|remembered|stored|scheduled|made|deleted|removed|cancel+ed|cleared)\b|\b(reminder|timer|to-?do|note|file|memory)\b[^.!?]{0,40}\b(is|has been|was|'s)\s+(now\s+)?(set|saved|created|added|scheduled|deleted|removed|done)\b/i;
+// ACT = first-person "I've done X"; STATE = "X is now off / Now playing ..." (also a legitimate answer after a status read, so only checked when no read tool succeeded).
+export const ACT=/\b(i['’]?ve|i have|i just|i went ahead and)\s+(saved|created|added|set|written|wrote|remembered|stored|scheduled|made|deleted|removed|cancel+ed|cleared|turned|switched|dimmed|brightened|sent|archived|drafted|labell?ed|marked|activated|changed|trashed|played|paused|resumed|skipped|started|stopped|moved|queued|learned|learnt|followed|unfollowed|muted|unmuted|printed)\b/i;
+export const STATE=/\b(reminder|timer|to-?do|note|file|memory)\b[^.!?]{0,40}\b(is|has been|was|'s)\s+(now\s+)?(set|saved|created|added|scheduled|deleted|removed|done)\b|\bnow playing\b|\b(music|song|track|print|printer|lights?|speaker|focus(?: session)?)\b[^.!?]{0,30}?\b(is|are|has been|have been)\s+(now\s+)?(playing|paused|stopped|started|resumed|cancel+ed|(?:off|on)(?=\s*(?:[.!,;)]|$)))/i;
+export const CLAIM=new RegExp(ACT.source+'|'+STATE.source,'i');
+// Read-only tools: a successful status/search/list call is not evidence that an action happened.
+export const READ_ONLY=/^(recall|seen_last|find_notes|read_file|search_files|get_conversation|web_search|weather_get|day_overview|calendar_events|running_joke_list|object_list|object_where|sports_scores|sports_schedule|printer_check)$|^list_|_(status|now|devices|search|read|unanswered|suggest)$/;
+const isRead=(tools,name)=>{ const d=tools?.t?.get?.(name); return !!(d?.readOnly||/(^|\.)read$/.test(d?.perm||'')||READ_ONLY.test(name||'')); };
 class ToolFail extends Error{}
 export class Brain{
   constructor({tools,memory,convo,mood,key,model,moves=()=>[]}){
@@ -31,17 +37,17 @@ export class Brain{
     let memLines=[]; try{ memLines=(await this.memory.forPrompt(text)).map(m=>this.memory.line(m)); }catch(e){ console.warn('[brain] memory',e); }
     const prefix=contextPrefix({moodLine:this.mood?.promptLine(),memLines,camera});
     let msgs=[{role:'system',content:buildSystem(this.moves())},...this.hist,{role:'user',content:prefix+text}];
-    let used=0, ok=0, guarded=false, degraded=false, last=null;
+    let used=0, ok=0, acted=0, failedAct=0, read=0, guarded=false, degraded=false, last=null; const active=new Set();
     for(let round=0;round<MAX_ROUNDS;round++){
       let res;
-      try{ res=await this._chat(msgs,{tools:(!pro&&!degraded)?this.tools.specs():undefined,signal}); }
+      try{ res=await this._chat(msgs,{tools:(!pro&&!degraded)?(this._specs?this._specs(text,active):this.tools.specs()):undefined,signal}); }
       catch(e){ if(e instanceof ToolFail&&!degraded){ degraded=true; round--; continue; } throw e; }
       const m=res.message;
       if(m.tool_calls?.length){
         msgs=[...msgs,{role:'assistant',content:m.content||null,tool_calls:m.tool_calls}];
         for(const c of m.tool_calls){
           const name=c.function?.name; bus.emit('brain:tool',{name});
-          const r=await this.tools.run(name,c.function?.arguments,{source:'ai'}); used++; if(r.ok) ok++; last=r;
+          const r=await this.tools.run(name,c.function?.arguments,{source:'ai'}); if(!r.meta){ used++; const ro=isRead(this.tools,name); if(r.ok){ ok++; if(ro) read++; else acted++; } else if(!ro) failedAct++; last=r; } this.onToolResult?.(name,r,active);
           msgs.push({role:'tool',tool_call_id:c.id,content:JSON.stringify(r).slice(0,6000)});
         }
         continue;
@@ -52,8 +58,14 @@ export class Brain{
         else throw 'Groq returned nothing. Try rephrasing.';
       }
       if(pro&&/\[quiet\]/i.test(out)) return '';
-      if(!pro&&!guarded&&!degraded&&ok===0&&CLAIM.test(out)){
-        guarded=true; msgs=[...msgs,{role:'assistant',content:out},{role:'user',content:'[system check] You said an action was done, but no tool succeeded this turn. If it was NOT done, correct yourself in one short sentence and offer to do it. If it should be done, call the tool now.'}];
+      // Challenge once when no action tool succeeded (read-only/discovery calls don't count) or an action tool failed. Also in degraded
+      // (no-tools) mode, where nothing can have run. The check round doesn't eat the round budget (it happens at most once).
+      if(!pro&&!guarded&&(acted===0||failedAct>0)&&(ACT.test(out)||(read===0&&STATE.test(out)))){
+        guarded=true; round--;
+        const check=degraded
+          ?'[system check] Tools are unavailable right now, so nothing was done this turn. Correct yourself in one short sentence: say you could not do it right now.'
+          :'[system check] You said an action was done, but no action tool succeeded this turn (or one failed). If it was NOT done, correct yourself in one short sentence and offer to do it. If it should be done, call the tool now.';
+        msgs=[...msgs,{role:'assistant',content:out},{role:'user',content:check}];
         continue;
       }
       this._commit(text,out,{pro,label}); return out;

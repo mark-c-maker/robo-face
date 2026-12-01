@@ -1,0 +1,422 @@
+{
+ "header": {
+  "id": "401873080",
+  "competitions": [
+   {
+    "id": "401873080",
+    "date": "2026-11-26T21:30Z",
+    "status": {
+     "type": {
+      "id": "3",
+      "name": "STATUS_FINAL",
+      "state": "post",
+      "completed": true,
+      "description": "Final",
+      "detail": "Final",
+      "shortDetail": "Final"
+     }
+    },
+    "competitors": [
+     {
+      "id": "6",
+      "homeAway": "home",
+      "winner": false,
+      "score": "38",
+      "team": {
+       "id": "6",
+       "abbreviation": "DAL",
+       "displayName": "Dallas Cowboys",
+       "location": "Dallas",
+       "name": "Cowboys",
+       "nickname": "Cowboys",
+       "color": "002a5c",
+       "alternateColor": "b0b7bc"
+      }
+     },
+     {
+      "id": "21",
+      "homeAway": "away",
+      "winner": true,
+      "score": "39",
+      "team": {
+       "id": "21",
+       "abbreviation": "PHI",
+       "displayName": "Philadelphia Eagles",
+       "location": "Philadelphia",
+       "name": "Eagles",
+       "nickname": "Eagles",
+       "color": "06424d",
+       "alternateColor": "000000"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "scoringPlays": [
+  {
+   "id": "401873080383",
+   "text": "Javonte Williams 1 Yd Rush (Brandon Aubrey Kick)",
+   "awayScore": 0,
+   "homeScore": 7,
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 530,
+    "displayValue": "8:50"
+   },
+   "team": {
+    "id": "6",
+    "abbreviation": "DAL",
+    "displayName": "Dallas Cowboys"
+   }
+  },
+  {
+   "id": "401873080943",
+   "text": "KaVontae Turpin 31 Yd pass from Dak Prescott (Brandon Aubrey Kick)",
+   "awayScore": 0,
+   "homeScore": 14,
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 36,
+    "displayValue": "0:36"
+   },
+   "team": {
+    "id": "6",
+    "abbreviation": "DAL",
+    "displayName": "Dallas Cowboys"
+   }
+  },
+  {
+   "id": "4018730801528",
+   "text": "Jake Elliott 48 Yd Field Goal ",
+   "awayScore": 3,
+   "homeScore": 14,
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 489,
+    "displayValue": "8:09"
+   },
+   "team": {
+    "id": "21",
+    "abbreviation": "PHI",
+    "displayName": "Philadelphia Eagles"
+   }
+  },
+  {
+   "id": "4018730801727",
+   "text": "Javonte Williams 12 Yd Rush (Brandon Aubrey Kick)",
+   "awayScore": 3,
+   "homeScore": 21,
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 309,
+    "displayValue": "5:09"
+   },
+   "team": {
+    "id": "6",
+    "abbreviation": "DAL",
+    "displayName": "Dallas Cowboys"
+   }
+  },
+  {
+   "id": "4018730801853",
+   "text": "DeVonta Smith 50 Yd pass from Joe Milton (Jake Elliott Kick)",
+   "awayScore": 10,
+   "homeScore": 21,
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 246,
+    "displayValue": "4:06"
+   },
+   "team": {
+    "id": "21",
+    "abbreviation": "PHI",
+    "displayName": "Philadelphia Eagles"
+   }
+  },
+  {
+   "id": "4018730802256",
+   "text": "Javonte Williams 12 Yd pass from Dak Prescott (Brandon Aubrey Kick)",
+   "awayScore": 10,
+   "homeScore": 28,
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4,
+    "displayValue": "0:04"
+   },
+   "team": {
+    "id": "6",
+    "abbreviation": "DAL",
+    "displayName": "Dallas Cowboys"
+   }
+  },
+  {
+   "id": "4018730802937",
+   "text": "Brandon Aubrey 59 Yd Field Goal ",
+   "awayScore": 10,
+   "homeScore": 31,
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 215,
+    "displayValue": "3:35"
+   },
+   "team": {
+    "id": "6",
+    "abbreviation": "DAL",
+    "displayName": "Dallas Cowboys"
+   }
+  },
+  {
+   "id": "4018730803115",
+   "text": "DeVonta Smith 45 Yd pass from Joe Milton (Jake Elliott Kick)",
+   "awayScore": 17,
+   "homeScore": 31,
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 15,
+    "displayValue": "0:15"
+   },
+   "team": {
+    "id": "21",
+    "abbreviation": "PHI",
+    "displayName": "Philadelphia Eagles"
+   }
+  },
+  {
+   "id": "4018730803336",
+   "text": "Kenny Moore II 3 Yd return of blocked punt. (Jake Elliott Kick)",
+   "awayScore": 24,
+   "homeScore": 31,
+   "type": {
+    "id": "37",
+    "text": "Blocked Punt Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 826,
+    "displayValue": "13:46"
+   },
+   "team": {
+    "id": "21",
+    "abbreviation": "PHI",
+    "displayName": "Philadelphia Eagles"
+   }
+  },
+  {
+   "id": "4018730803546",
+   "text": "Dak Prescott 14 Yd Rush (Brandon Aubrey Kick)",
+   "awayScore": 24,
+   "homeScore": 38,
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 611,
+    "displayValue": "10:11"
+   },
+   "team": {
+    "id": "6",
+    "abbreviation": "DAL",
+    "displayName": "Dallas Cowboys"
+   }
+  },
+  {
+   "id": "4018730803705",
+   "text": "Joe Milton 15 Yd Rush (Two-Point Pass Conversion Failed)",
+   "awayScore": 30,
+   "homeScore": 38,
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 549,
+    "displayValue": "9:09"
+   },
+   "team": {
+    "id": "21",
+    "abbreviation": "PHI",
+    "displayName": "Philadelphia Eagles"
+   }
+  },
+  {
+   "id": "4018730804312",
+   "text": "Makai Lemon 24 Yd pass from Joe Milton (Two-Point Pass Conversion Failed)",
+   "awayScore": 36,
+   "homeScore": 38,
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 130,
+    "displayValue": "2:10"
+   },
+   "team": {
+    "id": "21",
+    "abbreviation": "PHI",
+    "displayName": "Philadelphia Eagles"
+   }
+  },
+  {
+   "id": "4018730804781",
+   "text": "Jake Elliott 59 Yd Field Goal",
+   "awayScore": 39,
+   "homeScore": 38,
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 2,
+    "displayValue": "0:02"
+   },
+   "team": {
+    "id": "21",
+    "abbreviation": "PHI",
+    "displayName": "Philadelphia Eagles"
+   }
+  }
+ ]
+}

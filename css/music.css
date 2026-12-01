@@ -1,0 +1,30 @@
+/* Music tab (js/ui/music.js). Phone width 360-412 px, tap targets >= 44 px, colours from style.css. */
+.music-status{margin:4px 0 10px;font-size:.9rem;color:#9fb6c6}
+.music-status.connected{color:#7dffc8}.music-status.needs-signin,.music-status.error{color:#ffb36b}
+.music-card{background:#111a24;border:1px solid #27394d;border-radius:14px;padding:12px;margin:6px 0 12px}
+.music-np{display:flex;gap:12px;align-items:center;min-width:0}
+.music-art{width:88px;height:88px;flex:0 0 88px;border-radius:10px;object-fit:cover;background:#05070b;border:1px solid #27394d}
+.music-art.none{display:flex;align-items:center;justify-content:center;font-size:2rem}
+.music-meta{min-width:0;flex:1}
+.music-title{font-weight:700;font-size:1.05rem;color:#cfe8f5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.music-artist{color:#9fc4d8;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-dev{font-size:.8rem;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-prog{height:6px;border-radius:3px;background:#05070b;border:1px solid #27394d;margin:12px 0 4px;overflow:hidden}
+.music-prog i{display:block;height:100%;background:#78dcff;transition:width .4s linear}
+.music-time{display:flex;justify-content:space-between;font-size:.75rem}
+.music-ctl{display:flex;gap:6px;justify-content:space-between;margin:4px 0 14px}
+.music-btn{min-width:44px;min-height:44px;padding:8px 10px;border-radius:12px;font-size:1.1rem;line-height:1}
+.music-btn.big{min-width:60px;background:#78dcff;color:#021018;border:0;font-weight:700}
+.music-btn.wide{width:100%;font-size:.95rem}
+.music-btn.primary{background:#78dcff;color:#021018;border:0;font-weight:700}
+.music-btn.on{border-color:#78dcff;color:#78dcff}
+.music-btn.sm2{min-height:40px;font-size:.85rem;padding:6px 12px}
+.music-btn.off{opacity:.5}
+.music-btn[disabled]{opacity:.45}
+.music-row{display:flex;gap:8px;margin:8px 0}
+.music-here{font-size:.8rem;color:#7dffc8;white-space:nowrap}
+.music-devrow .main{min-width:0}.music-devrow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-steps{padding-left:20px;margin:6px 0;font-size:.9rem}.music-steps li{margin:6px 0}
+.music-uri{display:flex;gap:8px;align-items:center;margin-top:6px}
+.music-uri code{flex:1;min-width:0;overflow-wrap:anywhere;background:#05070b;border:1px solid #27394d;border-radius:8px;padding:8px;font-size:.8rem;color:#78dcff;user-select:all}
+.music-note{font-size:.8rem}

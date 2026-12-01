@@ -1,0 +1,15 @@
+/* v5: activity chip, Services tab, tap-only confirmations. Additive; v4 styles untouched. */
+#activity{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));max-width:86vw;padding:6px 14px;border-radius:999px;background:#111a24dd;border:1px solid #27394d;font-size:.8rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#activity.show{opacity:.92}#activity.busy{border-color:#ffb86b;animation:pulse 1s infinite}#activity.good{border-color:#1d5a43}#activity.bad{border-color:#8a3a3a}
+#confirm-q{white-space:pre-wrap;max-height:42dvh;overflow:auto;overflow-wrap:anywhere}
+details.svc{border:1px solid #1b2733;border-radius:12px;padding:6px 12px;margin:10px 0;background:#0a1118}
+details.svc summary{font-weight:600}.st{font-size:.72rem;font-weight:400;margin-left:6px;opacity:.8}.st.connected{color:#7dffc8}.st.needs-signin,.st.error{color:#ff9d6b}
+.fld{display:block;margin:8px 0;font-size:.85rem}.fld small{display:block;margin-top:2px}h5{margin:12px 0 4px;color:#78dcff;font-size:.85rem}
+.perm{margin:6px 0;font-size:.88rem}.perm .risk{margin-left:8px;font-size:.68rem;padding:1px 7px;border-radius:8px;background:#27394d;opacity:.9}.perm .risk.write{background:#5a4a1d}.perm .risk.sensitive{background:#6a2a2a}
+
+/* v5 part 2: 13 tabs no longer fit, so they keep their size and the row scrolls sideways (v4's .tab{min-width:0} let them squash) */
+#sheet-tabs .tab{flex:0 0 auto}
+#sheet-tabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}#sheet-tabs .tab{scroll-snap-align:start}
+/* Me tab quiet-hours row: two time pickers + labels must fit 360 px */
+#sheet-body .chk{flex-wrap:wrap;row-gap:6px}#sheet-body .chk input[type=time]{width:auto;min-width:0;max-width:8.5em;flex:0 1 auto}
+.mvdetail{margin-top:12px;padding:10px 12px;border:1px solid #1b2733;border-radius:12px;background:#0a1118}.mvdetail:empty{display:none}.mvdetail p{margin:4px 0}

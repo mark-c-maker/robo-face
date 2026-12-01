@@ -1,0 +1,8 @@
+/* Mic beat detector stop chip on the face screen (js/v5/dance.js). Only visible while the microphone is open. Colours from style.css. */
+#beatstop{position:fixed;right:8px;top:calc(100px + env(safe-area-inset-top));z-index:3;min-width:56px;min-height:44px;padding:0 12px;border-radius:999px;
+  background:#111a24cc;border:1px solid #27394d;color:#cfe8f5;font-size:1rem;line-height:1;display:flex;align-items:center;justify-content:center;gap:6px}
+#beatstop[hidden]{display:none}
+#beatstop.live{border-color:#78dcff;color:#78dcff;animation:beatglow 1.6s ease-in-out infinite}
+#beatstop:focus-visible{outline:2px solid #78dcff;outline-offset:2px}
+@keyframes beatglow{50%{box-shadow:0 0 10px #78dcff55}}
+@media (prefers-reduced-motion:reduce){#beatstop.live{animation:none}}

@@ -1,0 +1,44 @@
+/* v5 screen modes: Eyes (v4 full-screen face) and Chat (face band on top + message list + input). Only active under body.view-chat,
+   so eyes view is exactly v4. --kb / --vvtop / --cbar are set by js/v5/modes.js from visualViewport (on-screen keyboard) and #bar height. */
+:root{--band:clamp(130px,27dvh,230px);--cbar:calc(68px + env(safe-area-inset-bottom));--kb:0px;--vvtop:0px}
+
+/* toggle: eyes view → under the status dots, top-left, never over the eyes; chat view → docked in the panel header (modes.js moves it) */
+#viewtog{position:fixed;left:8px;top:calc(32px + env(safe-area-inset-top));z-index:3;display:flex;border:1px solid #27394d;border-radius:999px;background:#111a24cc;overflow:hidden}
+#viewtog button{border:0;border-radius:0;background:transparent;min-width:44px;height:40px;padding:0 10px;font-size:1rem;line-height:1;opacity:.6}
+#viewtog button[aria-pressed=true]{background:#78dcff;opacity:1}
+#viewtog button:focus-visible{outline:2px solid #78dcff;outline-offset:-2px}
+.cv-head #viewtog{position:static;flex:none}
+
+/* chat view layout */
+#chatview{display:none}
+body.view-chat #chatview:not([hidden]){display:flex;flex-direction:column;position:fixed;left:0;right:0;top:calc(var(--vvtop) + var(--band));bottom:calc(var(--kb) + var(--cbar));z-index:1;background:#080d13;border-top:1px solid #27394d;border-radius:16px 16px 0 0}
+body.view-chat #face{top:var(--vvtop);bottom:auto;height:var(--band)}
+body.view-chat #caption,body.view-chat #seen,body.view-chat #status{display:none}
+body.view-chat #tags{top:calc(var(--vvtop) + var(--band) - 22px)}
+body.view-chat #activity{top:calc(var(--vvtop) + var(--band) - 46px)}
+body.view-chat #toast{bottom:calc(var(--kb) + var(--cbar) + 64px)}
+/* condensed bottom bar: same buttons, still ≥44px tall */
+body.view-chat #bar{z-index:2;gap:12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#05070b;border-top:1px solid #1b2733}
+body.view-chat #bar button{min-height:44px;padding:8px 14px}
+body.view-chat #talk{padding:8px 28px;font-size:1rem}
+/* keyboard open: give the space to the conversation */
+body.view-chat.kb-open{--band:clamp(84px,15dvh,120px);--cbar:0px}
+body.view-chat.kb-open #bar{display:none}
+
+.cv-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:12px 12px 6px}
+.cv-empty{margin:auto;max-width:30ch;text-align:center;opacity:.55;font-size:.9rem}
+.cv-msg{max-width:86%;padding:8px 12px;border-radius:14px;background:#111a24;border:1px solid #1b2733;align-self:flex-start;font-size:.95rem}
+.cv-msg.user{align-self:flex-end;background:#16303f;border-color:#27394d;border-bottom-right-radius:4px}
+.cv-msg.assistant{border-bottom-left-radius:4px}
+.cv-msg.event,.cv-msg.said{background:#0c141c;border-style:dashed}
+.cv-msg.pending{opacity:.7}.cv-msg.failed{border-color:#8a3a3a;opacity:.85}
+.cv-who{display:block;font-size:.7rem;opacity:.55;margin-bottom:2px}
+.cv-body{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.cv-head{display:flex;align-items:center;gap:10px;padding:8px 10px 6px;border-bottom:1px solid #1b2733}
+.cv-act{flex:1;min-width:0;font-size:.8rem;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-act.busy{opacity:1;color:#ffb86b;animation:cvpulse 1.2s ease-in-out infinite}
+@keyframes cvpulse{50%{opacity:.45}}
+.cv-in{display:flex;gap:8px;padding:6px 10px 10px;align-items:center}
+.cv-in input{flex:1;min-width:0;margin:0;height:44px;border-radius:22px;padding:0 16px;font-size:16px} /* 16px: stops mobile browsers zooming on focus */
+.cv-in input:focus{outline:none;border-color:#78dcff}
+.cv-in button{height:44px;min-width:64px;padding:0 16px;background:#78dcff;color:#021018;border:0;font-weight:700}

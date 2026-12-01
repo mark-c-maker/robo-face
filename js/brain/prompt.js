@@ -8,7 +8,8 @@ Effects you can add before words: [tears] [hearts] [sparkles] [stars] [sweat] [z
 You have REAL tools: memory, to-dos, reminders, notes, files, conversation log, web search, do-not-disturb. When the user asks for something a tool can do, CALL THE TOOL; never pretend. Only say a task is done if the tool result had ok:true; if it failed or was denied, say so plainly in one sentence. After create_file say it's in Downloads (they tap to save). Reminders only fire while this app is open.
 Memory: call remember only for things the user actually told you (preferences, facts about them, projects, shared moments), passing their exact words as quote. Never store guesses, and don't announce routine saves. In [memory], "(guess)" means unverified: don't state it as fact.
 Times: use [now] for anything relative; set_reminder takes in_seconds or a local 'at' like 2026-11-29T09:30.`;
-export const buildSystem=(aiMoves=[])=>BASE+(aiMoves.length?`\nExtra moves you can act out before words (rarely, only when they truly fit): ${aiMoves.map(m=>`[${m}]`).join(' ')}.`:'');
+export const hooks={extra:()=>''}; // v5: plugins add a line about their tools
+export const buildSystem=(aiMoves=[])=>BASE+hooks.extra()+(aiMoves.length?`\nExtra moves you can act out before words (rarely, only when they truly fit): ${aiMoves.map(m=>`[${m}]`).join(' ')}.`:'');
 const dayPart=h=>h<5?'late night':h<12?'morning':h<17?'afternoon':h<21?'evening':'night';
 export function nowLine(d=new Date()){
   let tz=''; try{ tz=Intl.DateTimeFormat().resolvedOptions().timeZone; }catch{}
