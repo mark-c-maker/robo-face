@@ -38,10 +38,12 @@ export function installServices({pm,ext,toast,reg,choreo}){
   };
   R.services=async()=>{
     const cards=[]; for(const pl of pm.list()){ const c=pm.conf(pl.id), st=pm.status(pl.id);
-      const perms=(pl.permissions||[]).map(p=>{ const cb=h('input',{type:'checkbox',checked:!!c.perms[p.id],'aria-label':p.label}); cb.onchange=async()=>{ await pm.setPerm(pl.id,p.id,cb.checked); toast(cb.checked?'Allowed':'Turned off'); }; return h('label',{class:'perm chk'},cb,' ',p.label,h('span',{class:'risk '+p.risk},RISK[p.risk]||p.risk)); });
-      const acts=[]; if(pl.connect||pl.status) acts.push(btn(st.state==='connected'?'Reconnect':'Connect',async()=>{ const r=await pm.connect(pl.id); toast(r.ok?(r.detail||'Connected'):r.error); render(); }));
+      const perms=(pl.permissions||[]).map(p=>{ const cb=h('input',{type:'checkbox',checked:!!c.perms[p.id],'aria-label':p.label}); cb.onchange=async()=>{ const was=pm.status(pl.id).state; await pm.setPerm(pl.id,p.id,cb.checked);
+        if(cb.checked&&pl.id==='google'&&was!=='disconnected'){ toast('Asking Google for this permission…'); const r=await pm.connect(pl.id); toast(r.ok?'Allowed: '+p.label:r.error); render(); }
+        else toast(cb.checked?'Allowed':'Turned off'); }; return h('label',{class:'perm chk'},cb,' ',p.label,h('span',{class:'risk '+p.risk},RISK[p.risk]||p.risk)); });
+      const acts=[]; if(pl.connect||pl.status) acts.push(btn(st.state==='connected'?'Reconnect':st.state==='needs-signin'?'Sign in again':'Connect',async()=>{ const r=await pm.connect(pl.id); toast(r.ok?(r.detail||'Connected'):r.error); render(); }));
       if(c.enabled&&pl.status) acts.push(btn('Disconnect & erase local key',async()=>{ if(await ext.confirm(`Disconnect ${pl.name} and erase its saved credentials from this device?`)){ await pm.disconnect(pl.id); render(); } }));
-      cards.push(h('details',{class:'svc',open:!c.enabled||st.state!=='connected'||pl.id==='homeassistant'},h('summary',{},`${pl.icon||'🔌'} ${pl.name} `,h('span',{class:'st '+st.state},badge(pl))),
+      cards.push(h('details',{class:'svc',open:true},h('summary',{},`${pl.icon||'🔌'} ${pl.name} `,h('span',{class:'st '+st.state},badge(pl))),
         h('p',{class:'dim'},pl.description+(st.detail?` · ${st.detail}`:'')),(pl.fields||[]).map(f=>field(pl,f)),perms.length?h('h5',{},'What LOOI may do'):null,perms,h('div',{class:'add'},...acts),await panel(pl))); }
     const acts=pm.acts.slice(-10).reverse();
     return [h('p',{class:'dim'},'Everything here is optional. LOOI can only do what you switch on, every action is logged (Log tab), and sensitive ones ask first.'),...cards,h('h4',{},'Recent activity'),acts.length?acts.map(a=>row(a.text,new Date(a.ts).toLocaleTimeString())):h('p',{class:'dim'},'Nothing yet.')];
