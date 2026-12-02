@@ -18,7 +18,8 @@ button:active:not(:disabled){transform:scale(.96);filter:brightness(1.35)}
 button:disabled{opacity:.55;cursor:default}
 button.busy{position:relative;color:transparent!important}button.busy::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #cfe8f5;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-dialog #toast{position:fixed;z-index:50}
+#toast{z-index:70} /* above the games overlay (40/60) and chat view: a message with a button must always be tappable */
+dialog #toast{position:fixed;z-index:70}
 /* ---- Services tab v5.2 (js/ui/services.js) ---- */
 .sv-card{border:1px solid #1b2733;border-radius:16px;background:#0a1118;padding:12px 14px;margin:12px 0}
 .sv-card.is-on{border-color:#1d5a43}

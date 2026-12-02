@@ -118,7 +118,10 @@ export function createGoogle({fetcher=http,auth=new GoogleAuth(),base={gmail:'ht
     if(!subject) return {ok:false,error:'subject is empty'}; if(!body) return {ok:false,error:'body is empty'}; if(body.length>20000) return {ok:false,error:'body too long'};
     const raw=b64uEncode(buildMime({to:rc.list,subject,body,inReplyTo,references:refs})), r=await G.gm('/drafts',{method:'POST',json:{message:{raw,...(threadId?{threadId}:{})}}});
     if(!r.ok) return r; if(!r.json?.id) return {ok:false,error:'Gmail did not return a draft id, so I can not say it was saved.'};
-    drafts.set(r.json.id,{to:rc.list.join(', '),subject,body}); return {ok:true,draft_id:r.json.id,to:rc.list.join(', '),subject,preview:short(body,200),sent:false,summary:`Draft saved (not sent): "${short(subject,50)}"`}; };
+    drafts.set(r.json.id,{to:rc.list.join(', '),subject,body}); // how_to_send: the ONLY ways the owner can send it, so the model never invents a button or screen (it once described a "paper-plane icon" LOOI doesn't have)
+    const canSend=!!ctx?.granted?.('mail.send');
+    return {ok:true,draft_id:r.json.id,to:rc.list.join(', '),subject,preview:short(body,200),sent:false,summary:`Draft saved (not sent): "${short(subject,50)}"`,
+      how_to_send:canSend?'A "Send…" button just appeared on the owner\'s screen for this draft, or they can say "send it". Either way they must tap Yes on the confirmation that shows the full email. It is also in Gmail under Drafts.':'Sending from LOOI is switched off. The owner can send it from the Gmail app (Drafts → open it → Send), or turn on "Send drafts" in LOOI\'s menu → Services → Google and then say "send it".'}; };
   const loadDraft=async id=>{ const r=await G.gm(`/drafts/${encodeURIComponent(id)}?format=full`); if(!r.ok) return null; const m=r.json.message||{}; return {to:short(hdr(m,'To'),200),subject:short(hdr(m,'Subject'),200),body:textOf(m.payload)}; };
   const send=async a=>{ const d=await loadDraft(a.draft_id); if(!d) return {ok:false,error:'I could not load that draft, so I did not send anything.'};
     const r=await G.gm('/drafts/send',{method:'POST',json:{id:a.draft_id}}); if(!r.ok) return r;

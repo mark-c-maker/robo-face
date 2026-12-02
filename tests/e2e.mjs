@@ -173,5 +173,11 @@ r=await T('game_start',{game:'rps'}); ok(r.ok===false&&/camera/i.test(JSON.strin
 r=await T('battery_status',{}); ok(r&&(r.supported===false||typeof r.level==='number'||typeof r.level_pct==='number'||r.ok===false),'battery_status returns real data or "unsupported": '+JSON.stringify(r).slice(0,80));
 r=await T('sports_scores',{}); ok(r&&r.ok!==undefined&&!/touchdown|won|lost/i.test(JSON.stringify(r)),'sports tool answers from the (stubbed, empty) data without inventing games: '+JSON.stringify(r).slice(0,90)); ok(extLog.some(u=>u.includes('espn')),'sports talked to ESPN (stubbed in this test)');
 ok(!extLog.some(u=>/\/teams\/\d+(\?|$)/.test(u)),'no request to ESPN /teams/<id> (blocked by CORS in real browsers)');
+// a saved Gmail draft shows a REAL "Send…" button (the AI once told the owner to tap a paper-plane icon that doesn't exist)
+await page.click('#viewtog button[data-view="chat"]'); await wait(300);
+await ev(()=>window.__looi5.F.bus.emit('plugin:done',{plugin:'google',tool:'email_draft',args:{},result:{ok:true,draft_id:'d1',to:'a@b.co',subject:'Trash day',how_to_send:'x'}})); await wait(300);
+ok(await ev(()=>{ const t=document.getElementById('toast'), b=t.querySelector('button'); if(!t.classList.contains('show')||!b||b.textContent!=='Send…') return false; const r=b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)); }),'a saved draft shows a visible, tappable "Send…" button (chat view)');
+ok(/Draft saved: "Trash day"/.test(await page.textContent('#toast')),'and says it is not sent yet');
+await page.click('#viewtog button[data-view="eyes"]'); await wait(200);
 console.log('L. page health'); ok(errors.length===0,'no page/console errors'+(errors.length?': '+errors.join(' | '):''));
 await browser.close(); srv.close(); console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail?1:0);
