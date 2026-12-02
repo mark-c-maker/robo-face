@@ -24,3 +24,23 @@ test('reload: a still-valid saved sign-in means Google is connected straight awa
   const pm2=new Plugins({tools:new Tools(null),router:new Router(),store:r.store,secrets:r.pm.secrets}); await pm2.load(); pm2.register(createGoogle({base:g.base})); assert.equal(pm2.status('google').state,'connected','restored after reload');
   delete globalThis.google; await g.close?.();
 });
+
+test('phone sign-in: a false "window closed" does NOT cancel; the real answer still wins; Cancel works; a real block fails fast',async()=>{
+  const mk=(seq)=>{ globalThis.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>{ for(const [ms,f] of seq) setTimeout(()=>f(o),ms); }})}}}; };
+  const a=new GoogleAuth(); let pend=[]; a.onPending=v=>pend.push(v);
+  mk([[0,o=>o.error_callback({type:'popup_closed'})],[30,o=>o.callback({access_token:'T',expires_in:3600,scope:SCOPES['mail.read']})]]);
+  const g=await a.request('cid',[SCOPES['mail.read']],{waitMs:5000}); assert.ok(g.has(SCOPES['mail.read'])); assert.equal(a.token(),'T'); assert.deepEqual(pend,[true,false]); assert.equal(a.pending,null);
+  mk([[0,o=>o.error_callback({type:'popup_closed'})]]); const p=a.request('cid',[SCOPES['mail.read']],{waitMs:5000}); await new Promise(r=>setTimeout(r,10)); assert.ok(a.pending,'still waiting'); a.pending.cancel(); await assert.rejects(p,e=>e.cancelled===true);
+  mk([[0,o=>o.error_callback({type:'popup_closed'})]]); await assert.rejects(a.request('cid',[SCOPES['mail.read']],{waitMs:20}),/No answer from Google/);
+  mk([[0,o=>o.error_callback({type:'popup_failed_to_open'})]]); await assert.rejects(a.request('cid',[SCOPES['mail.read']]),/Allow pop-ups/);
+  mk([[0,o=>o.callback({error:'access_denied'})]]); await assert.rejects(a.request('cid',[SCOPES['mail.read']]),/Test user/);
+  delete globalThis.google;
+});
+test('signed in but Gmail API switched off: stays connected and says exactly how to fix it',async()=>{
+  const g=await startMockGoogle(), r=await rig5(); r.pm.register(createGoogle({base:g.base})); await r.pm.setConfig('google',{clientId:'cid.apps.googleusercontent.com'});
+  globalThis.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>setTimeout(()=>o.callback({access_token:GTOK,expires_in:3600,scope:o.scope}),0)}),revoke:(t,cb)=>cb()}}};
+  const fetcher=async u=>u.includes('/profile')?{ok:false,status:403,json:null,text:'{"error":{"status":"PERMISSION_DENIED","details":[{"reason":"SERVICE_DISABLED"}]}}'}:{ok:true,status:200,json:{},text:'{}'};
+  const r2=await rig5(); r2.pm.register(createGoogle({base:g.base,fetcher})); await r2.pm.setConfig('google',{clientId:'cid.apps.googleusercontent.com'});
+  const c=await r2.pm.connect('google'); assert.equal(c.ok,true,'still signed in'); assert.equal(r2.pm.status('google').state,'connected'); assert.match(c.warn,/Gmail API is switched off.*Enable/);
+  delete globalThis.google; await g.close?.();
+});

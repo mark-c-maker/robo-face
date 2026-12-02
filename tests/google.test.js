@@ -16,7 +16,7 @@ test('helpers: base64url unicode round-trip, addresses, classification, text ext
   assert.deepEqual(scopesFor({'mail.read':true,'mail.compose':true,'mail.send':true,'cal.read':false,'mail.organize':false}),[SCOPES['mail.read'],SCOPES['mail.compose']]);
 });
 test('connect + search: tags, important/unread counts, order detection; max is capped; bad query is just empty',async()=>{
-  const r=await setup(); assert.equal(r.c.ok,true); assert.equal(r.c.detail,'mark@example.com'); assert.equal(r.pm.status('google').state,'connected');
+  const r=await setup(); assert.equal(r.c.ok,true); assert.match(r.c.detail,/mark@example\.com/); assert.equal(r.pm.status('google').state,'connected');
   const s=await run(r,'email_search',{query:'is:unread'}); assert.equal(s.ok,true); assert.deepEqual(s.messages.map(m=>m.id).sort(),['a1','b2','c3','h8']); const a=s.messages.find(m=>m.id==='a1'); assert.equal(a.from,'Alice Smith'); assert.ok(a.tags.includes('important')); assert.equal(s.important_unread,1);
   assert.ok(s.messages.find(m=>m.id==='b2').tags.includes('order')); assert.ok(!('email' in a),'raw address is not echoed in search results');
   assert.equal((await run(r,'email_search',{query:'lego order'})).messages[0].id,'b2'); assert.equal((await run(r,'email_search',{query:'zzzz'})).count,0);

@@ -18,7 +18,10 @@ export function createUI(d){
   // d: memory,tasks,notes,files,convo,actionlog,reg,choreo,mood,proactive,world(),saveWorld(),typed(text),stats()
   const sheet=$('sheet'), body=$('sheet-body'), tabs=$('sheet-tabs'); let cur='chat';
   // ---------- toast / dots / confirm ----------
-  let tt; function toast(msg,action){ const t=$('toast'); t.replaceChildren(h('span',{},msg),action?h('button',{onclick:()=>{ action.fn(); t.classList.remove('show'); }},action.label):null); t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),action?9000:5000); }
+  // v5: an open menu or dialog sits in the browser's "top layer", above everything else on the page, so a toast left in <body> was hidden
+  // behind it (every "Saved" / "Connected" / error message was invisible while the ☰ menu was open). Move the toast into the topmost open dialog.
+  const host=t=>{ const top=[...document.querySelectorAll('dialog[open]')].pop()||document.body; if(t.parentElement!==top) top.append(t); };
+  let tt; function toast(msg,action){ const t=$('toast'); host(t); t.replaceChildren(h('span',{},msg),action?h('button',{onclick:()=>{ action.fn(); t.classList.remove('show'); }},action.label):null); t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),action?9000:5000); }
   function dot(id,state,title){ const e=$('d-'+id); if(!e) return; e.className=state; if(title) e.title=title; }
   let pending=null;
   function confirm(q){

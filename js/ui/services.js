@@ -1,62 +1,99 @@
 // Services tab (inside the ☰ sheet) + the little activity chip on the face screen. All text goes through textContent (device names, subjects, plugin text are untrusted).
-const RISK={read:'reads',write:'changes things',sensitive:'sensitive'};
 export function activityChip(bus,doc=document,timers={set:(f,ms)=>setTimeout(f,ms),clear:t=>clearTimeout(t)}){
   const el=doc.createElement('div'); el.id='activity'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite'); doc.body.append(el); let t;
   bus.on('plugin:activity',e=>{ if(e.tool==='connect'||e.tool==='disconnect') return; el.textContent=e.text; el.className='show '+(e.phase==='start'?'busy':e.ok===false?'bad':'good'); timers.clear(t); if(e.phase!=='start') t=timers.set(()=>{ el.className=''; },3800); });
   return el;
 }
-export function installServices({pm,ext,toast,reg,choreo}){
+export function installServices({pm,ext,toast,reg,choreo,open}){
   const {R,TABS,render,h,row,btn,input}=ext; if(!TABS.some(t=>t[0]==='services')) TABS.splice(Math.min(4,TABS.length),0,['services','Services']);
-  const badge=pl=>{ const s=pm.status(pl.id); return {connected:'● connected','needs-signin':'● sign in again',error:'● error',disconnected:'○ off'}[s.state]||s.state; };
+  // Redesigned (v5.2). Rules that fix the old tab's bugs:
+  //  - nothing redraws the whole tab; an action redraws only its own card (no lost taps, no jumping scroll)
+  //  - every button shows it is working (spinner) and every result is printed ON the card and stays there (toasts were hidden behind the menu)
+  //  - every service has one On/Off switch in its header; ON connects/signs in, OFF pauses and keeps settings
+  const ACCOUNTS=['google','homeassistant','spotify','printer','weather'], TABFOR={homeassistant:['home','Home tab'],spotify:['music','Music tab'],printer:['printer','Printer tab'],sports:['sports','Sports tab'],games:['games','Games tab'],beat:['music','Music tab']};
+  const S=R._svc||(R._svc={res:new Map()}), cards=new Map();
+  const PILL={connected:['Connected','ok'],'needs-signin':['Sign-in needed','warn'],error:['Problem','bad'],disconnected:['Not set up','off']};
+  const pill=pl=>{ const c=pm.conf(pl.id), st=pm.status(pl.id); if(!c.enabled) return h('span',{class:'sv-pill off'},'Off'); const [t,k]=PILL[st.state]||[st.state,'off']; return h('span',{class:'sv-pill '+k},t); };
+  const say=(id,ok,text)=>{ S.res.set(id,{ok,text,ts:Date.now()}); };
+  // a button that shows it is busy and can't be double-tapped; fn may return {ok,text} to print on the card
+  const act=(label,fn,{cls='',title}={})=>{ const b=h('button',{class:'sv-btn '+cls,type:'button',title,'aria-label':title||label},label);
+    b.onclick=async()=>{ if(b.classList.contains('busy')) return; b.classList.add('busy'); b.disabled=true; b.setAttribute('aria-busy','true');
+      try{ await fn(b); }catch(e){ console.warn('[services]',e); } finally{ b.classList.remove('busy'); b.disabled=false; b.removeAttribute('aria-busy'); } }; return b; };
+  const sw=(on,label,onchange)=>{ const i=h('input',{type:'checkbox',role:'switch',checked:!!on,'aria-label':label}); i.onchange=async()=>{ i.disabled=true; try{ await onchange(i.checked,i); }finally{ i.disabled=false; } };
+    return h('label',{class:'sv-sw'},i,h('span',{class:'sv-knob','aria-hidden':'true'})); };
+  const refresh=async id=>{ const old=cards.get(id), pl=pm.get(id); if(!old||!pl) return; const n=await (ACCOUNTS.includes(id)?card(pl):mini(pl)); if(old.isConnected) old.replaceWith(n); cards.set(id,n); };
+  const turnOn=async pl=>{ say(pl.id,null,pl.id==='google'?'Opening Google sign-in…':'Turning on…'); await refresh(pl.id);
+    const r=pl.connect?await pm.connect(pl.id):await pm.setEnabled(pl.id,true);
+    if(r.redirecting) say(pl.id,null,'Opening the sign-in page…');
+    else if(!r.ok) say(pl.id,r.cancelled?null:false,r.error||`${pl.name} could not be turned on.`);
+    else say(pl.id,r.warn?'warn':true,r.warn?`Signed in, but: ${r.warn}`:(r.detail||'On')); await refresh(pl.id); };
+  // ---------- account card ----------
   const field=(pl,f)=>{
-    const cur=f.secret?'':(pm.conf(pl.id).config[f.key]??''), el=f.type==='select'?h('select',{},(f.options||[]).map(o=>h('option',{value:o,selected:o===(cur||f.options[0])},o))):input(f.secret?(pm.secrets.has(pl.id+'.'+f.key)?'••••••• saved on this device':'paste here'):(f.placeholder||''),{type:f.type==='password'?'password':'text',value:cur,autocomplete:'off',spellcheck:'false'});
-    // Save in place, WITHOUT redrawing the tab: 'change' fires when the field loses focus, i.e. at the very moment you tap a button (Connect)
-    // or start scrolling. A redraw there replaced the button under your finger (tap lost) and threw the page to the top.
-    let last=String(cur);
+    const cur=f.secret?'':(pm.conf(pl.id).config[f.key]??''), mark=h('span',{class:'sv-saved','aria-live':'polite'});
+    const el=f.type==='select'?h('select',{},(f.options||[]).map(o=>h('option',{value:o,selected:o===(cur||f.options[0])},o))):input(f.secret?(pm.secrets.has(pl.id+'.'+f.key)?'••••••• saved on this device':'paste here'):(f.placeholder||''),{type:f.type==='password'?'password':'text',value:cur,autocomplete:'off',spellcheck:'false',inputmode:f.type==='url'?'url':undefined});
+    let last=String(cur); // saved in place when the field loses focus (no redraw: that used to swallow the next tap)
     el.onchange=async()=>{ const v=el.value.trim();
       if(f.secret){ if(!v) return; pm.secrets.set(pl.id+'.'+f.key,v); el.value=''; el.placeholder='••••••• saved on this device'; }
-      else{ if(v===last) return; last=v; await pm.setConfig(pl.id,{[f.key]:v}); if(pl.id==='google'&&v) pl.api?.auth?.preload?.().catch(()=>{}); } // load Google's sign-in script now, so the On switch can open the popup straight away
-      toast('Saved'); };
-    return h('label',{class:'fld'},f.label,el,f.help?h('small',{class:'dim'},f.help):null);
+      else{ if(v===last) return; last=v; await pm.setConfig(pl.id,{[f.key]:v}); if(pl.id==='google'&&v) pl.api?.auth?.preload?.().catch(()=>{}); }
+      mark.textContent='✓ saved'; };
+    return h('label',{class:'fld sv-fld'},h('span',{},f.label,' ',mark),el,f.help?h('small',{class:'dim'},f.help):null);
   };
-  const panel=async pl=>{
-    const out=[];
-    if(pl.id==='homeassistant'&&pm.status(pl.id).state==='connected'){
-      const r=await pl.api.devices(); if(!r.ok) return [h('p',{class:'dim'},r.error)];
+  const extras=async pl=>{
+    const out=[], st=pm.status(pl.id).state, on=pm.conf(pl.id).enabled;
+    if(pl.id==='google'&&on&&st==='connected'){ const box=h('div',{class:'sv-box'}); out.push(h('div',{class:'sv-acts'},act('📬 Peek at unread mail',async()=>{ const x=await pl.api.helpers.search('is:unread in:inbox',6); box.replaceChildren(...(x.ok?(x.items.length?x.items.map(m=>row(m.subject||'(no subject)',`${m.from} · ${m.date}`)):[h('p',{class:'dim'},'No unread mail. 🎉')]):[h('p',{class:'sv-res bad'},'✗ '+x.error)])); })),box); }
+    if(pl.id==='weather'){ out.push(h('div',{class:'sv-acts'},
+      act('Test now',async()=>{ const x=await pl.api.get({days:1}); say(pl.id,x.ok,x.ok?x.summary:x.error); await refresh(pl.id); }),
+      act('📍 Use my location',()=>new Promise(res=>{ if(!navigator.geolocation){ say(pl.id,false,'This browser cannot share its location.'); return refresh(pl.id).then(res); }
+        navigator.geolocation.getCurrentPosition(async p=>{ await pm.setConfig('weather',{lat:p.coords.latitude,lon:p.coords.longitude,label:'My location'}); if(!pm.conf('weather').enabled) await pm.setEnabled('weather',true); say(pl.id,true,'Location saved. Weather is on.'); await refresh(pl.id); res(); },
+          async()=>{ say(pl.id,false,'Location permission was denied. Type a city instead.'); await refresh(pl.id); res(); },{timeout:15000}); })))); }
+    if(pl.id==='homeassistant'&&on&&st==='connected'&&pl.api?.devices){ const r=await pl.api.devices(); if(!r.ok) out.push(h('p',{class:'sv-res bad'},'✗ '+r.error)); else{
       const rooms=[...new Set(r.devices.map(d=>d.room).filter(Boolean))], dr=pm.conf(pl.id).config.defaultRoom||'';
-      const sel=h('select',{},h('option',{value:''},'(none)'),rooms.map(x=>h('option',{value:x,selected:x===dr},x))); sel.onchange=async()=>{ await pl.api.setDefaultRoom(sel.value); toast('Default room saved'); };
-      out.push(h('h5',{},'Devices LOOI may control'),h('label',{class:'fld'},'Default room (for "turn on the lights")',sel),h('p',{class:'dim'},'Lights are on by default. Switches, scenes and scripts stay off until you tick them. Locks, doors, alarms and cameras can never be controlled.'));
-      for(const d of r.devices){ const cb=h('input',{type:'checkbox',checked:d.enabled,'aria-label':'Allow '+d.name}); cb.onchange=async()=>{ await pl.api.setDevice(d.id,{enabled:cb.checked}); };
-        const al=input('aliases, comma separated',{value:(pm.conf(pl.id).config.devices?.[d.id]?.alias)||'',style:'max-width:200px'}); al.onchange=async()=>{ await pl.api.setDevice(d.id,{alias:al.value.trim()}); toast('Saved'); };
-        const quick=['light','switch','fan','input_boolean'].includes(d.domain)?[btn('On',async()=>{ const x=await pl.api.quick(d.id,true); toast(x.ok?d.name+' on':x.error); }),btn('Off',async()=>{ const x=await pl.api.quick(d.id,false); toast(x.ok?d.name+' off':x.error); })]:[];
-        out.push(h('div',{class:'row'},h('div',{class:'main'},h('div',{class:'t'},cb,' ',d.name),h('div',{class:'m'},`${d.domain}${d.room?' · '+d.room:''} · ${d.state}`),al),h('div',{class:'btns'},...quick))); }
-    }
-    if(pl.id==='google'&&pm.status(pl.id).state==='connected'){
-      const box=h('div',{}); out.push(h('div',{class:'add'},btn('Peek at unread mail',async()=>{ box.replaceChildren(h('p',{class:'dim'},'Checking…')); const x=await pl.api.helpers.search('is:unread in:inbox',6); box.replaceChildren(...(x.ok?(x.items.length?x.items.map(m=>row(m.subject,`${m.from} · ${m.date}`)):[h('p',{class:'dim'},'No unread mail.')]):[h('p',{class:'dim'},x.error)])); })),box); }
-    if(pl.id==='weather'){ out.push(h('div',{class:'add'},btn('Test now',async()=>{ const x=await pl.api.get({days:1}); toast(x.ok?x.summary:x.error); }),btn('Use my location',()=>navigator.geolocation?.getCurrentPosition(async p=>{ await pm.setConfig('weather',{lat:p.coords.latitude,lon:p.coords.longitude,label:'My location'}); toast('Location saved'); render(); },()=>toast('Location permission denied')))));}
+      const sel=h('select',{},h('option',{value:''},'(none)'),rooms.map(x=>h('option',{value:x,selected:x===dr},x))), ok=h('span',{class:'sv-saved'}); sel.onchange=async()=>{ await pl.api.setDefaultRoom(sel.value); ok.textContent='✓ saved'; };
+      out.push(h('h5',{},`Devices LOOI may control (${r.devices.filter(d=>d.enabled).length} of ${r.devices.length})`),h('label',{class:'fld sv-fld'},h('span',{},'Default room for "turn on the lights" ',ok),sel),
+        h('p',{class:'dim'},'Lights are allowed by default. Plugs, scenes and scripts stay off until you switch them on. Locks, doors, alarms and cameras can never be controlled.'),
+        ...r.devices.map(d=>h('div',{class:'sv-row'},h('div',{class:'sv-main'},h('div',{},d.name),h('div',{class:'dim'},`${d.domain}${d.room?' · '+d.room:''} · ${d.state}`)),
+          sw(d.enabled,'Allow '+d.name,async v=>{ await pl.api.setDevice(d.id,{enabled:v}); })))); } }
+    const t=TABFOR[pl.id]; if(t&&open) out.push(h('div',{class:'sv-acts'},h('button',{class:'sv-btn link',type:'button',onclick:()=>open(t[0])},`More in the ${t[1]} →`)));
     return out;
   };
+  const card=async pl=>{
+    const c=pm.conf(pl.id), st=pm.status(pl.id), res=S.res.get(pl.id), pending=pl.id==='google'&&pl.api?.auth?.pending;
+    const head=h('div',{class:'sv-head'},h('span',{class:'sv-icon','aria-hidden':'true'},pl.icon||'🔌'),h('div',{class:'sv-title'},h('b',{},pl.name),pill(pl)),
+      sw(c.enabled,`${pl.name}: on or off`,async v=>{ if(v) await turnOn(pl); else{ await pm.setEnabled(pl.id,false); say(pl.id,null,'Off. Your settings and sign-in are kept.'); await refresh(pl.id); } }));
+    const body=[h('p',{class:'dim sv-desc'},pl.description)];
+    if(pending) body.push(h('div',{class:'sv-wait',role:'status'},h('span',{},'⏳ Waiting for Google… finish choosing your account in the Google window, then come back here.'),act('Cancel',async()=>{ pl.api.auth.pending?.cancel(); },{cls:'sm'})));
+    if(res&&res.text&&!pending) body.push(h('div',{class:'sv-res '+(res.ok===true?'ok':res.ok===false?'bad':res.ok==='warn'?'warn':''),role:'status'},(res.ok===true?'✓ ':res.ok===false?'✗ ':res.ok==='warn'?'⚠ ':'')+res.text));
+    else if(c.enabled&&st.detail&&st.state!=='connected') body.push(h('div',{class:'sv-res warn'},'⚠ '+st.detail));
+    if(c.enabled&&st.state==='needs-signin') body.push(h('div',{class:'sv-acts'},act(pl.id==='google'?'Sign in to Google again':'Sign in again',()=>turnOn(pl),{cls:'primary'})));
+    if((pl.fields||[]).length) body.push(h('div',{class:'sv-sec'},h('h5',{},'Setup'),...pl.fields.map(f=>field(pl,f))));
+    const perms=pl.permissions||[];
+    if(perms.length) body.push(h('div',{class:'sv-sec'},h('h5',{},'What LOOI may do'),...perms.map(p=>h('div',{class:'sv-row'},h('div',{class:'sv-main'},h('div',{},p.label),h('span',{class:'risk '+p.risk},{read:'reads',write:'changes things',sensitive:'sensitive'}[p.risk]||p.risk)),
+      sw(c.perms[p.id],p.label,async v=>{ await pm.setPerm(pl.id,p.id,v);
+        if(v&&pl.id==='google'&&pm.conf(pl.id).enabled){ await turnOn(pl); } // ask Google for the new permission right away (inside this tap)
+        else{ say(pl.id,null,`${v?'Allowed':'Not allowed'}: ${p.label}`); await refresh(pl.id); } })))));
+    body.push(...await extras(pl));
+    if(c.enabled&&pl.status&&(pl.fields||[]).some(f=>f.secret)||pl.id==='google'&&c.enabled) body.push(h('div',{class:'sv-acts sv-danger'},act('Disconnect & erase sign-in from this phone',async()=>{ if(await ext.confirm(`Disconnect ${pl.name} and erase its saved sign-in from this phone?`)){ await pm.disconnect(pl.id); say(pl.id,null,'Disconnected. Saved sign-in erased from this phone.'); await refresh(pl.id); } },{cls:'danger sm'})));
+    const el=h('section',{class:'sv-card'+(c.enabled?' is-on':''),'data-id':pl.id},head,...body); cards.set(pl.id,el); return el;
+  };
+  // ---------- built-in feature row ----------
+  const mini=async pl=>{ const c=pm.conf(pl.id), res=S.res.get(pl.id), t=TABFOR[pl.id];
+    const el=h('div',{class:'sv-mini'+(c.enabled?' is-on':''),'data-id':pl.id},h('span',{class:'sv-icon','aria-hidden':'true'},pl.icon||'✨'),
+      h('div',{class:'sv-main'},h('b',{},pl.name),h('div',{class:'dim'},pl.description),res&&res.text?h('div',{class:'sv-res '+(res.ok===false?'bad':'')},res.text):null,t&&open?h('button',{class:'sv-btn link',type:'button',onclick:()=>open(t[0])},`Open ${t[1]} →`):null),
+      sw(c.enabled,`${pl.name}: on or off`,async v=>{ const r=v?(pl.connect?await pm.connect(pl.id):await pm.setEnabled(pl.id,true)):await pm.setEnabled(pl.id,false); say(pl.id,r.ok?null:false,r.ok?(v?'On':'Off'):r.error); await refresh(pl.id); }));
+    cards.set(pl.id,el); return el; };
+  // Google's sign-in window opening/closing redraws just the Google card (shows/hides "Waiting for Google… Cancel")
+  const ga=pm.get('google')?.api?.auth; if(ga) ga.onPending=()=>{ refresh('google').catch(()=>{}); };
   R.services=async()=>{
-    const cards=[]; for(const pl of pm.list()){ const c=pm.conf(pl.id), st=pm.status(pl.id);
-      const perms=(pl.permissions||[]).map(p=>{ const cb=h('input',{type:'checkbox',checked:!!c.perms[p.id],'aria-label':p.label}); cb.onchange=async()=>{ const was=pm.status(pl.id).state; await pm.setPerm(pl.id,p.id,cb.checked);
-        if(cb.checked&&pl.id==='google'&&was!=='disconnected'){ toast('Asking Google for this permission…'); const r=await pm.connect(pl.id); toast(r.ok?'Allowed: '+p.label:r.error); render(); }
-        else toast(cb.checked?'Allowed':'Turned off'); }; return h('label',{class:'perm chk'},cb,' ',p.label,h('span',{class:'risk '+p.risk},RISK[p.risk]||p.risk)); });
-      const acts=[]; if(pl.connect||pl.status) acts.push(btn(st.state==='connected'?'Reconnect':st.state==='needs-signin'?'Sign in again':'Connect',async()=>{ const r=await pm.connect(pl.id); toast(r.ok?(r.detail||'Connected'):r.error); render(); }));
-      if(c.enabled&&pl.status) acts.push(btn('Disconnect & erase local key',async()=>{ if(await ext.confirm(`Disconnect ${pl.name} and erase its saved credentials from this device?`)){ await pm.disconnect(pl.id); render(); } }));
-      // On/Off switch at the top of every card. ON = connect (sign-in popups need this tap) or simply enable; OFF = pause, keeping settings and keys.
-      const sw=h('input',{type:'checkbox',role:'switch',checked:!!c.enabled,'aria-label':`${pl.name} on or off`});
-      sw.onchange=async()=>{ sw.disabled=true;
-        if(sw.checked){ toast(`Turning on ${pl.name}…`); const r=pl.connect?await pm.connect(pl.id):await pm.setEnabled(pl.id,true);
-          if(!r.ok){ sw.checked=false; toast(r.error||`${pl.name} could not be turned on`); } else toast(`${pl.name} is on${r.detail?' · '+r.detail:''}`); }
-        else{ await pm.setEnabled(pl.id,false); toast(`${pl.name} is off. Your settings are kept.`); }
-        sw.disabled=false; render(); };
-      const onoff=h('label',{class:'svc-on'},sw,h('span',{class:'svc-knob','aria-hidden':'true'}),h('b',{},c.enabled?'On':'Off'),h('span',{class:'dim'},c.enabled?(st.state==='connected'?'LOOI can use this':st.state==='needs-signin'?'sign-in needed: tap Sign in again below':'turned on, '+(st.detail||'not connected')):'LOOI will not use this'));
-      cards.push(h('details',{class:'svc',open:true},h('summary',{},`${pl.icon||'🔌'} ${pl.name} `,h('span',{class:'st '+st.state},badge(pl))),onoff,
-        h('p',{class:'dim'},pl.description+(st.detail?` · ${st.detail}`:'')),(pl.fields||[]).map(f=>field(pl,f)),perms.length?h('h5',{},'What LOOI may do'):null,perms,h('div',{class:'add'},...acts),await panel(pl))); }
-    const acts=pm.acts.slice(-10).reverse();
-    return [h('p',{class:'dim'},'Everything here is optional. LOOI can only do what you switch on, every action is logged (Log tab), and sensitive ones ask first.'),...cards,h('h4',{},'Recent activity'),acts.length?acts.map(a=>row(a.text,new Date(a.ts).toLocaleTimeString())):h('p',{class:'dim'},'Nothing yet.')];
+    cards.clear(); const list=pm.list(), acc=list.filter(p=>ACCOUNTS.includes(p.id)).sort((a,b)=>ACCOUNTS.indexOf(a.id)-ACCOUNTS.indexOf(b.id)), feat=list.filter(p=>!ACCOUNTS.includes(p.id));
+    const on=acc.filter(p=>pm.conf(p.id).enabled&&pm.status(p.id).state==='connected').length, acts=pm.acts.slice(-10).reverse();
+    const out=[h('p',{class:'dim'},`${on} of ${acc.length} accounts connected. LOOI only uses what is switched on. Every action is in the Log tab, and sensitive ones ask you first.`),h('h4',{},'Accounts & devices')];
+    for(const pl of acc) out.push(await card(pl));
+    out.push(h('h4',{},'Built-in features'),h('div',{class:'sv-minis'},...await Promise.all(feat.map(mini))));
+    out.push(h('h4',{},'Recent activity'),acts.length?h('div',{},...acts.map(a=>row(a.text,new Date(a.ts).toLocaleTimeString()))):h('p',{class:'dim'},'Nothing yet.'));
+    return out;
   };
   if(reg&&choreo) installMoves({R,reg,choreo,render,close:ext.close||(()=>{}),h,btn,input});
+  return {refresh};
 }
 // Animation browser: replaces the v4 Moves list at runtime (v4's sheet.js is not edited). Same tap-to-play, plus search, categories and what each move does / what triggers it / how it behaves.
 export function installMoves({R,reg,choreo,render,close,h,btn,input}){
