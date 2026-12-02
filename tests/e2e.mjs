@@ -124,6 +124,14 @@ await ev(async()=>{ const pm=window.__looi5.pm; await pm.setConfig('google',{cli
   ok(g&&g.open&&g.boxes.length>=5,'connected Google card stays open and shows its permission switches'); ok(g&&g.boxes.find(b=>/drafts/i.test(b.l))?.on===true&&g.boxes.find(b=>/^Send/i.test(b.l))?.on===false,'drafts on by default, sending off');
   await ev(()=>{ const a=window.__looi5.pm.get('google').api.auth; a.tok=null; a.exp=0; }); await ev(async()=>{ await window.__looi.ui.render(); }); await wait(300);
   ok(await ev(()=>[...document.querySelectorAll('details.svc button')].some(b=>b.textContent==='Sign in again')),'expired Google sign-in shows a clear "Sign in again" button'); }
+// every service card has an On/Off switch at the top
+{ const card=name=>page.locator('details.svc',{has:page.locator('summary',{hasText:name})}).first();
+  ok(await page.locator('details.svc .svc-on input[role=switch]').count()===await page.locator('details.svc').count(),'every service card has an On/Off switch');
+  const pl=card('Daily planner'); await pl.locator('.svc-on').click(); await wait(400); ok(await ev(()=>window.__looi5.pm.conf('planner').enabled)===false,'switch OFF pauses the service');
+  await card('Daily planner').locator('.svc-on').click(); await wait(400); ok(await ev(()=>window.__looi5.pm.conf('planner').enabled)===true,'switch ON turns it back on');
+  await ev(async()=>{ const pm=window.__looi5.pm; await pm.setConfig('google',{clientId:''}); pm.cfg.google.enabled=false; const a=pm.get('google').api.auth; a.tok=null; a.exp=0; await window.__looi.ui.render(); }); await wait(300);
+  await card('Google').locator('.svc-on').click(); await wait(500);
+  ok(await ev(()=>window.__looi5.pm.conf('google').enabled)===false&&!(await card('Google').locator('input[role=switch]').isChecked()),'Google switch without a client ID stays off'); ok(/client ID/i.test(await page.textContent('#toast')),'and says why (needs the client ID)'); }
 // type in a Services field, then tap a button straight away: the tap must land (the field's save used to redraw the tab and swallow it)
 await page.click('.tab:text-is("Services")'); await wait(600);
 { const card=page.locator('details.svc',{has:page.locator('summary',{hasText:/Weather/})}).filter({hasNotText:'Daily planner'}); if(!(await card.evaluate(d=>d.open))) await card.locator('summary').click();

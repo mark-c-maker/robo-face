@@ -53,6 +53,8 @@ export class Plugins{
     if(bad.length) return {state:'err',title:`${bad[0].p.name}: ${bad[0].s.detail||bad[0].s.state}`};
     return ok.length?{state:'on',title:'Connected: '+ok.map(x=>x.p.name).join(', ')}:{state:'off',title:'No external services connected yet'};
   }
+  // the card's On/Off switch: OFF pauses the service (LOOI can't use it) but keeps its settings and sign-in; ON for a service that needs a sign-in goes through connect()
+  async setEnabled(id,v){ if(!this.cfg[id]) return {ok:false,error:'unknown plugin'}; this.cfg[id].enabled=!!v; await this.save(); this.note({id,tool:'switch',text:`${this.p.get(id)?.name||id}: turned ${v?'on':'off'}`,phase:'end',ok:true}); bus.emit('plugin:changed',{id}); return {ok:true}; }
   async setPerm(id,perm,v){ this.cfg[id].perms[perm]=!!v; await this.save(); bus.emit('plugin:changed',{id}); }
   async setConfig(id,patch){ Object.assign(this.cfg[id].config,patch); await this.save(); bus.emit('plugin:changed',{id}); }
   async connect(id){
