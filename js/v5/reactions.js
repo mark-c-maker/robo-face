@@ -4,7 +4,7 @@
 // without one (v4-only tests, arbiter failed to start) it falls back to v4 proactive.decide directly.
 // The "lights still on after you left" line shares the HA feature's arbiter key, so the two never speak the same offer twice within its cooldown.
 const LIGHTS_KEY='ha:lights-nobody';
-export function wireReactions({bus,choreo,pm,env,proactive,mood,face,arbiter=null,now=Date.now,rng=Math.random,hour=()=>new Date().getHours(),mirror=true}){
+export function wireReactions({bus,choreo,pm,env,proactive,mood,face,tools=null,arbiter=null,now=Date.now,rng=Math.random,hour=()=>new Date().getHours(),mirror=true}){
   let last=0, lastGaze=0; const offs=[], blockedAt=new Map();
   const play=(id,o={})=>env.mode()!=='off'&&choreo.play(id,{src:'ai',silent:env.muted(),...o}).ok;
   const on=(t,f)=>offs.push(bus.on(t,f));
@@ -16,6 +16,11 @@ export function wireReactions({bus,choreo,pm,env,proactive,mood,face,arbiter=nul
       if(result.power==='off') play(night?'winddown':'lights_off');
       else if(args.color||args.preset||args.warmth||args.change||args.brightness_pct!=null||tool==='home_scene') play('glow',{color:result.glow||undefined});
       else play('lights_on');
+    }else if(plugin==='google'&&tool==='email_draft'&&result.ok&&result.draft_id&&tools){
+      // a REAL Send button for the draft that was just saved. It goes through the normal tool (permission check + tap-only Yes/No showing the full email).
+      const subj=String(result.subject||'').slice(0,60), id=result.draft_id;
+      env.toast(`📧 Draft saved: "${subj}" to ${result.to||'?'}. Not sent yet.`,{label:'Send…',fn:async()=>{ const r=await tools.run('email_send_draft',{draft_id:id},{source:'user'});
+        env.toast(r.ok?'✓ '+(r.summary||'Sent'):r.needs==='permission'?'Sending is switched off. Turn on "Send drafts" in ☰ → Services → Google, then tap Send again (or send it from Gmail → Drafts).':r.denied?'Not sent.':'✗ '+(r.error||'Not sent.')); }});
     }else if(plugin==='google'&&result.ok&&(tool==='email_search'&&result.important_unread>0||tool==='email_unanswered'&&result.count>0)) play('mailcall');
     else if(plugin==='weather'&&result.ok){ const id={hot:'overheated',cold:'shiver',snow:'shiver',sunny:'bask',storm:'startled'}[result.vibe]; if(id) play(id); }
   });

@@ -44,3 +44,17 @@ test('signed in but Gmail API switched off: stays connected and says exactly how
   const c=await r2.pm.connect('google'); assert.equal(c.ok,true,'still signed in'); assert.equal(r2.pm.status('google').state,'connected'); assert.match(c.warn,/Gmail API is switched off.*Enable/);
   delete globalThis.google; await g.close?.();
 });
+test('drafts: the result says exactly how the owner can send it (never an invented button); a saved draft gets a real "Send…" button that still needs the tap-only Yes',async()=>{
+  const g=await startMockGoogle(), r=await rig5(); globalThis.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>setTimeout(()=>o.callback({access_token:GTOK,expires_in:3600,scope:o.scope}),0)}),revoke:(t,cb)=>cb()}}};
+  r.pm.register(createGoogle({base:g.base})); await r.pm.setConfig('google',{clientId:'cid.apps.googleusercontent.com'}); assert.equal((await r.pm.connect('google')).ok,true);
+  let d=await r.tools.run('email_draft',{to:'a@b.co',subject:'Trash day',body:'Take the trash out'}); assert.equal(d.ok,true); assert.match(d.how_to_send,/Gmail app \(Drafts.*Send drafts/s,'send permission off: says how to turn it on or use Gmail');
+  await r.pm.setPerm('google','mail.send',true); d=await r.tools.run('email_draft',{to:'a@b.co',subject:'Trash day',body:'Take the trash out'}); assert.match(d.how_to_send,/"Send…" button.*tap Yes/s);
+  const {wireReactions}=await import('../js/v5/reactions.js'); const {bus}=await import('../js/core/bus.js'); const toasts=[];
+  const env={mode:()=>'awake',muted:()=>true,idle:()=>true,speaking:()=>false,toast:(m,a)=>toasts.push({m,a}),say(){},askEvent:async()=>'quiet'};
+  const R=wireReactions({bus,choreo:{play:()=>({ok:true}),idle:true},pm:r.pm,env,proactive:{decide:()=>({action:'drop'})},mood:{},face:{gaze(){}},tools:r.tools});
+  bus.emit('plugin:done',{plugin:'google',tool:'email_draft',args:{},result:d}); const t=toasts.at(-1); assert.match(t.m,/Draft saved: "Trash day".*Not sent yet/); assert.equal(t.a.label,'Send…');
+  r.tools.confirmFn=async q=>{ assert.match(q,/Take the trash out/,'the Yes/No shows the real text'); return false; }; await t.a.fn(); assert.equal(toasts.at(-1).m,'Not sent.','tapping No sends nothing');
+  r.tools.confirmFn=async()=>true; await t.a.fn(); assert.match(toasts.at(-1).m,/✓ Sent "Trash day"/);
+  await r.pm.setPerm('google','mail.send',false); d=await r.tools.run('email_draft',{to:'a@b.co',subject:'Later',body:'x'}); bus.emit('plugin:done',{plugin:'google',tool:'email_draft',args:{},result:d}); await toasts.at(-1).a.fn(); assert.match(toasts.at(-1).m,/Sending is switched off.*Send drafts/);
+  R.stop(); delete globalThis.google; await g.close?.();
+});
