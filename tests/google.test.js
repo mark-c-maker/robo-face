@@ -61,9 +61,9 @@ test('organize: single archive needs no prompt; bulk shows a summary first; resu
   x=await run(r,'email_organize',{ids:['f6'],action:'label',label:'Brand New',create_label:true}); assert.equal(x.ok,true); assert.ok(r.g.labels.some(l=>l.name==='Brand New'));
   for(const bad of [{ids:[],action:'archive'},{ids:['a1; DROP'],action:'archive'},{ids:['a1'],action:'delete'},{ids:Array.from({length:101},(_,i)=>'a'+i),action:'archive'}]) assert.equal((await run(r,'email_organize',bad)).ok,false);
 });
-test('there is NO permanent-delete capability anywhere, and organize/compose are off until you grant them',async()=>{
+test('there is NO permanent-delete capability anywhere; organize and send are off until you grant them; drafts (never send) are on by default',async()=>{
   const r=await setup(); assert.ok(!r.tools.names().some(n=>/delete|purge|empty|expunge/.test(n)&&n.startsWith('email'))); assert.ok(!r.g.calls.some(c=>c.method==='DELETE'));
-  assert.equal((await run(r,'email_organize',{ids:['a1'],action:'archive'})).needs,'permission'); assert.equal((await run(r,'email_draft',{to:'a@b.co',subject:'s',body:'b'})).needs,'permission'); assert.equal(r.g.calls.length,0);
+  assert.equal((await run(r,'email_organize',{ids:['a1'],action:'archive'})).needs,'permission'); assert.equal(r.g.calls.length,0); assert.equal(r.pm.conf('google').perms['mail.compose'],true); assert.equal(r.pm.conf('google').perms['mail.send'],false);
 });
 test('expired token: tools say so plainly (needs sign-in), status flips, dot goes red; 403/429/network are explained; disconnect revokes and clears',async()=>{
   const r=await setup(); r.auth.expire(); let x=await run(r,'email_search',{}); assert.equal(x.ok,false); assert.equal(x.needs,'signin'); assert.equal(r.pm.status('google').state,'needs-signin'); assert.equal(r.pm.dot().state,'err');

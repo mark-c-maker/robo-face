@@ -117,6 +117,13 @@ await page.click('.tab:text-is("Tasks")'); await wait(300); await wait(300); ok(
 await page.click('.tab:text-is("Services")'); await wait(600); await ev(()=>{ document.getElementById('sheet-body').scrollTop=500; }); const y0=await ev(()=>document.getElementById('sheet-body').scrollTop);
 await ev(async()=>{ await window.__looi.ui.render(); }); await wait(300); ok(y0>0&&Math.abs((await ev(()=>document.getElementById('sheet-body').scrollTop))-y0)<2,`re-render keeps the scroll position (${y0})`);
 await page.click('.tab:text-is("Tasks")'); await wait(300); ok(await ev(()=>document.getElementById('sheet-body').scrollTop)===0,'switching tabs starts at the top');
+// a CONNECTED Google card must still show its switches (it used to collapse to one line, so there was "no way to turn it on")
+await page.click('.tab:text-is("Services")'); await wait(500);
+await ev(async()=>{ const pm=window.__looi5.pm; await pm.setConfig('google',{clientId:'1-abc.apps.googleusercontent.com',email:'me@example.com'}); pm.cfg.google.enabled=true; const a=pm.get('google').api.auth; a.tok='x'; a.exp=Date.now()+3e6; await window.__looi.ui.render(); }); await wait(400);
+{ const g=await ev(()=>{ const d=[...document.querySelectorAll('details.svc')].find(x=>/Google/.test(x.querySelector('summary').textContent)); return d&&{open:d.open,boxes:[...d.querySelectorAll('label.perm input[type=checkbox]')].map(c=>({l:c.getAttribute('aria-label'),on:c.checked}))}; });
+  ok(g&&g.open&&g.boxes.length>=5,'connected Google card stays open and shows its permission switches'); ok(g&&g.boxes.find(b=>/drafts/i.test(b.l))?.on===true&&g.boxes.find(b=>/^Send/i.test(b.l))?.on===false,'drafts on by default, sending off');
+  await ev(()=>{ const a=window.__looi5.pm.get('google').api.auth; a.tok=null; a.exp=0; }); await ev(async()=>{ await window.__looi.ui.render(); }); await wait(300);
+  ok(await ev(()=>[...document.querySelectorAll('details.svc button')].some(b=>b.textContent==='Sign in again')),'expired Google sign-in shows a clear "Sign in again" button'); }
 // type in a Services field, then tap a button straight away: the tap must land (the field's save used to redraw the tab and swallow it)
 await page.click('.tab:text-is("Services")'); await wait(600);
 { const card=page.locator('details.svc',{has:page.locator('summary',{hasText:/Weather/})}).filter({hasNotText:'Daily planner'}); if(!(await card.evaluate(d=>d.open))) await card.locator('summary').click();

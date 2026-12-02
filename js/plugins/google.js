@@ -6,15 +6,19 @@ export const SCOPES={'mail.read':'https://www.googleapis.com/auth/gmail.readonly
 export const scopesFor=perms=>[...new Set(Object.entries(perms).filter(([k,v])=>v&&SCOPES[k]).map(([k])=>SCOPES[k]))];
 export class GoogleAuth{
   constructor({now=Date.now}={}){ this.tok=null; this.exp=0; this.now=now; this.granted=new Set(); }
-  valid(){ return !!this.tok&&this.now()<this.exp; } token(){ return this.valid()?this.tok:null; } expire(){ this.tok=null; this.exp=0; }
+  valid(){ return !!this.tok&&this.now()<this.exp; } token(){ return this.valid()?this.tok:null; } expire(){ this.tok=null; this.exp=0; this.onChange?.(); }
+  // keep the ~1 h access token across page reloads (same phone, same site; erased on Disconnect or when Google rejects it). Still no refresh token.
+  restore(s){ try{ const o=JSON.parse(s||'null'); if(o&&o.t&&o.e>this.now()){ this.tok=o.t; this.exp=o.e; this.granted=new Set(o.g||[]); return true; } }catch{} return false; }
+  dump(){ return this.valid()?JSON.stringify({t:this.tok,e:this.exp,g:[...this.granted]}):null; }
+  has(scopes){ return scopes.every(s=>this.granted.has(s)); }
   preload(){ if(typeof document==='undefined'||globalThis.google?.accounts?.oauth2) return Promise.resolve(); if(this._p) return this._p;
     return this._p=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; s.onload=res; s.onerror=()=>{ this._p=null; rej(new Error('Could not load Google sign-in (offline or blocked).')); }; document.head.append(s); }); }
   // Must run inside a tap (popup rules). The script is preloaded at startup so nothing async happens before requestAccessToken.
-  request(clientId,scopes){
+  request(clientId,scopes,{hint='',quiet=false}={}){
     return new Promise((res,rej)=>{
       const g=globalThis.google?.accounts?.oauth2; if(!g) return rej(new Error('Google sign-in is still loading. Try again in a moment.'));
-      const c=g.initTokenClient({client_id:clientId,scope:scopes.join(' '),callback:r=>{ if(r.error) return rej(new Error(r.error_description||r.error)); this.tok=r.access_token; this.exp=this.now()+(Math.max(60,+r.expires_in||3600)-60)*1000; this.granted=new Set(String(r.scope||'').split(' ')); res(this.granted); },
-        error_callback:e=>rej(new Error(e?.type==='popup_closed'?'Sign-in window was closed.':e?.type==='popup_failed_to_open'?'The sign-in popup was blocked.':(e?.message||'Sign-in failed')))}); c.requestAccessToken(); });
+      const c=g.initTokenClient({client_id:clientId,scope:scopes.join(' '),callback:r=>{ if(r.error) return rej(new Error(r.error_description||r.error)); this.tok=r.access_token; this.exp=this.now()+(Math.max(60,+r.expires_in||3600)-60)*1000; this.granted=new Set(String(r.scope||'').split(' ')); this.onChange?.(); res(this.granted); },include_granted_scopes:true,...(hint?{login_hint:hint}:{}),
+        error_callback:e=>rej(new Error(e?.type==='popup_closed'?'Sign-in window was closed.':e?.type==='popup_failed_to_open'?'The sign-in popup was blocked.':(e?.message||'Sign-in failed')))}); c.requestAccessToken(quiet?{prompt:''}:{}); }); // quiet: already approved before → a quick flash, no consent screen
   }
   revoke(){ return new Promise(res=>{ const t=this.tok; this.expire(); if(!t||!globalThis.google?.accounts?.oauth2) return res(false); try{ globalThis.google.accounts.oauth2.revoke(t,()=>res(true)); }catch{ res(false); } }); }
 }
@@ -146,16 +150,21 @@ export function createGoogle({fetcher=http,auth=new GoogleAuth(),base={gmail:'ht
   ];
   return {id:'google',name:'Google (Gmail + Calendar)',icon:'📧',description:'read, search, draft and organize email; see your calendar',
     groups:[{id:'email',desc:'Gmail: search/read/summarize/draft/organize',hint:/e-?mails?\b|inbox|gmail|unread|newsletter|promotion|message from|messages from|order confirmation|draft (a |an )?(reply|response|email|message)|unsubscribe|unanswered|clean ?up my/i},{id:'calendar',desc:'Google Calendar',hint:/calendar|meeting|appointment|agenda|my day|what'?s on (today|tomorrow)|schedule for|am i (busy|free)/i}],
-    permissions:[{id:'mail.read',label:'Read and search your Gmail',risk:'sensitive',default:true},{id:'mail.compose',label:'Create email drafts (never sends)',risk:'write',default:false},{id:'mail.organize',label:'Archive, label, mark read, move to Trash',risk:'write',default:false},{id:'mail.send',label:'Send drafts (you must tap to approve each one)',risk:'sensitive',default:false},{id:'cal.read',label:'Read your Google Calendar',risk:'read',default:true}],
+    permissions:[{id:'mail.read',label:'Read and search your Gmail',risk:'sensitive',default:true},{id:'mail.compose',label:'Create email drafts (never sends)',risk:'write',default:true},{id:'mail.organize',label:'Archive, label, mark read, move to Trash',risk:'write',default:false},{id:'mail.send',label:'Send drafts (you must tap to approve each one)',risk:'sensitive',default:false},{id:'cal.read',label:'Read your Google Calendar',risk:'read',default:true}],
     fields:[{key:'clientId',label:'Google OAuth client ID',type:'text',config:true,placeholder:'1234-abc.apps.googleusercontent.com',help:'Public identifier, not a secret. See docs/SETUP.md.'}],
-    tools,init(c){ ctx=c; if(c.cfg.clientId) auth.preload().catch(()=>{}); },
+    tools,init(c){ ctx=c; auth.onChange=()=>{ try{ const d=auth.dump(); if(d) c.secret.set('session',d); else c.secret.del('session'); }catch{} };
+      try{ if(auth.restore(c.secret.get('session'))&&c.cfg.email) me=String(c.cfg.email).toLowerCase(); }catch{} if(c.cfg.clientId) auth.preload().catch(()=>{}); },
     status(c){ if(auth.valid()) return {state:'connected',detail:c.cfg.email||'signed in'}; return c.cfg.clientId?{state:'needs-signin',detail:'sign-in expired (tokens last about 1 hour)'}:{state:'disconnected',detail:'needs a client ID'}; },
     async connect(c){
       if(!c.cfg.clientId) return {ok:false,error:'Enter your Google OAuth client ID first.'}; const scopes=scopesFor(c.perms); if(!scopes.length) return {ok:false,error:'Turn on at least one permission first.'};
-      try{ await auth.request(c.cfg.clientId.trim(),scopes); }catch(e){ return {ok:false,error:String(e.message||e)}; }
+      const quiet=!!c.cfg.email&&(c.cfg.approved||[]).length>0&&scopes.every(s=>(c.cfg.approved||[]).includes(s));
+      try{ await auth.request(c.cfg.clientId.trim(),scopes,{hint:c.cfg.email||'',quiet}); }catch(e){ return {ok:false,error:String(e.message||e)}; }
+      const gr=auth.granted instanceof Set&&auth.granted.size?auth.granted:null, missing=gr?scopes.filter(s=>!gr.has(s)):[]; // Google lets people untick boxes on the consent screen: say which powers were NOT granted
       let email=''; if(c.perms['mail.read']||c.perms['mail.organize']){ const p=await G.gm('/profile'); if(!p.ok) return {ok:false,error:p.error}; email=p.json.emailAddress||''; me=email.toLowerCase(); }
-      await c.setCfg({email}); return {ok:true,detail:email||'signed in (calendar only)'};
+      await c.setCfg({email,approved:gr?[...gr]:scopes});
+      const names={'https://www.googleapis.com/auth/gmail.readonly':'read Gmail','https://www.googleapis.com/auth/gmail.modify':'organize Gmail','https://www.googleapis.com/auth/gmail.compose':'drafts/sending','https://www.googleapis.com/auth/calendar.readonly':'Calendar'};
+      return {ok:true,detail:(email||'signed in (calendar only)')+(missing.length?` · not allowed in Google's screen: ${missing.map(s=>names[s]||s).join(', ')}`:'')};
     },
-    async disconnect(c){ await auth.revoke(); me=null; drafts.clear(); await c.setCfg({email:''}); },
+    async disconnect(c){ await auth.revoke(); try{ c.secret.del('session'); }catch{} me=null; drafts.clear(); await c.setCfg({email:'',approved:[]}); },
     api:{events:a=>events(a||{range:'today'}),auth,helpers:G}};
 }
