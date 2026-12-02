@@ -20,22 +20,29 @@ async function ui5(){ const ha=await startMockHA(), r=await rig5(), toasts=[]; r
   const R={}, TABS=[['chat','Chat'],['memory','Memory'],['tasks','Tasks'],['files','Files'],['moves','Moves'],['log','Log'],['me','Me']]; let renders=0;
   installServices({pm:r.pm,ext:{R,TABS,render:()=>{ renders++; },h,row,btn,input,confirm:async()=>true},toast:m=>toasts.push(m)}); const mount=async()=>{ const box=document.createElement('div'); document.body.replaceChildren(box); box.append(...[].concat(await R.services()).flat(Infinity).filter(Boolean)); return box; };
   return {ha,R,TABS,toasts,mount,...r,get renders(){ return renders; }}; }
-test('Services tab: installs once between Files and Moves; every plugin has a card with status, fields, permissions and Connect',async()=>{
+test('Services tab (v5.2): installs once between Files and Moves; accounts are cards with a header On/Off switch, status pill, setup and permission switches; built-ins are compact rows',async()=>{
   const x=await ui5(); assert.deepEqual(x.TABS.map(t=>t[0]),['chat','memory','tasks','files','services','moves','log','me']); installServices({pm:x.pm,ext:{R:{},TABS:x.TABS,render(){},h,row,btn,input,confirm:async()=>true},toast(){}}); assert.equal(x.TABS.filter(t=>t[0]==='services').length,1);
-  const box=await x.mount(); const cards=[...box.querySelectorAll('details.svc')]; assert.deepEqual(cards.map(c=>c.querySelector('summary').textContent.replace(/[●○].*$/,'').trim()),['🗓️ Daily planner','⛅ Weather','🏠 Home Assistant','📧 Google (Gmail + Calendar)']);
-  const ha=cards[2]; assert.match(ha.textContent,/Long-lived access token/); assert.match(ha.textContent,/Run scripts you approved/); assert.ok(ha.querySelector('input[type=password]')); assert.ok([...ha.querySelectorAll('button')].some(b=>b.textContent==='Connect'));
-  const scripts=[...ha.querySelectorAll('label.perm')].find(l=>/scripts/i.test(l.textContent)); assert.equal(scripts.querySelector('input').checked,false,'sensitive permission is off by default'); assert.match(box.textContent,/Everything here is optional/);
+  const box=await x.mount(); const cards=[...box.querySelectorAll('.sv-card')]; assert.deepEqual(cards.map(c=>c.dataset.id),['google','homeassistant','weather'],'accounts in a fixed, sensible order');
+  assert.deepEqual([...box.querySelectorAll('.sv-mini')].map(m=>m.dataset.id),['planner'],'built-in features are compact rows');
+  for(const c of [...cards,...box.querySelectorAll('.sv-mini')]) assert.ok(c.querySelector('input[role=switch]'),'every service has an On/Off switch: '+c.dataset.id);
+  const ha=cards[1]; assert.match(ha.querySelector('.sv-pill').textContent,/Off/); assert.match(ha.textContent,/Long-lived access token/); assert.match(ha.textContent,/Run scripts you approved/); assert.ok(ha.querySelector('input[type=password]'));
+  const scripts=[...ha.querySelectorAll('.sv-row')].find(l=>/scripts/i.test(l.textContent)); assert.equal(scripts.querySelector('input[role=switch]').checked,false,'sensitive permission is off by default'); assert.match(box.textContent,/LOOI only uses what is switched on/);
+  assert.equal(box.querySelectorAll('details').length,0,'no collapsing sections hiding the switches');
   await x.ha.stop();
 });
-test('Services tab: toggling a permission, typing config and saving a secret persist; secrets never appear in the DOM; Connect works end to end against the mock HA and lists devices',async()=>{
-  const x=await ui5(); let box=await x.mount(); let ha=[...box.querySelectorAll('details.svc')][2]; const [url,tok]=[...ha.querySelectorAll('input:not([type=checkbox])')];
-  url.value=x.ha.url; url.dispatchEvent(new window.Event('change')); await tick(); assert.equal(x.pm.conf('homeassistant').config.url,x.ha.url);
-  tok.value=TOKEN; tok.dispatchEvent(new window.Event('change')); await tick(); assert.equal(x.pm.secrets.get('homeassistant.token'),TOKEN); box=await x.mount(); assert.ok(!box.innerHTML.includes(TOKEN),'the token is never rendered back into the page'); assert.match(box.innerHTML,/saved on this device/);
-  ha=[...box.querySelectorAll('details.svc')][2]; const pr=[...ha.querySelectorAll('label.perm')].find(l=>/scenes/i.test(l.textContent)).querySelector('input'); pr.checked=false; pr.dispatchEvent(new window.Event('change')); await tick(); assert.equal(x.pm.conf('homeassistant').perms['scenes.run'],false);
-  [...ha.querySelectorAll('button')].find(b=>b.textContent==='Connect').click(); for(let i=0;i<100&&x.pm.status('homeassistant').state!=='connected';i++) await new Promise(r=>setTimeout(r,20)); assert.equal(x.pm.status('homeassistant').state,'connected'); assert.match(x.toasts.at(-1),/lights/);
-  box=await x.mount(); ha=[...box.querySelectorAll('details.svc')][2]; assert.match(ha.textContent,/Desk Lights/); assert.match(ha.textContent,/Devices LOOI may control/); assert.ok(!/Front Door|Garage/.test(ha.textContent),'locks and covers are never listed');
-  const sw=[...ha.querySelectorAll('.row')].find(r=>/Christmas Tree/.test(r.textContent)); assert.equal(sw.querySelector('input[type=checkbox]').checked,false); sw.querySelector('input[type=checkbox]').checked=true; sw.querySelector('input[type=checkbox]').dispatchEvent(new window.Event('change')); await tick(); assert.equal(x.pm.conf('homeassistant').config.devices['switch.xmas'].enabled,true);
-  [...sw.querySelectorAll('button')].find(b=>b.textContent==='On').click(); await tick(); await tick(); assert.equal(x.ha.S.get('switch.xmas').state,'on','quick On button controls the device directly');
+test('Services tab (v5.2): fields save in place with a visible "saved" mark (no redraw); secrets never appear in the DOM; the header switch connects end to end against the mock HA, prints the result ON the card, and lists devices',async()=>{
+  const x=await ui5(); let box=await x.mount(); const card=()=>box.querySelector('.sv-card[data-id=homeassistant]'); const [url,tok]=[...card().querySelectorAll('.sv-fld input')];
+  url.value=x.ha.url; url.dispatchEvent(new window.Event('change')); await tick(); assert.equal(x.pm.conf('homeassistant').config.url,x.ha.url); assert.match(url.closest('label').textContent,/✓ saved/);
+  tok.value=TOKEN; tok.dispatchEvent(new window.Event('change')); await tick(); assert.equal(x.pm.secrets.get('homeassistant.token'),TOKEN); assert.equal(x.renders,0,'saving a field never redraws the tab');
+  box=await x.mount(); assert.ok(!box.innerHTML.includes(TOKEN),'the token is never rendered back into the page'); assert.match(box.innerHTML,/saved on this device/);
+  const pr=[...card().querySelectorAll('.sv-row')].find(l=>/scenes/i.test(l.textContent)).querySelector('input[role=switch]'); pr.checked=false; pr.dispatchEvent(new window.Event('change')); await tick(); await tick(); assert.equal(x.pm.conf('homeassistant').perms['scenes.run'],false);
+  const sw=card().querySelector('.sv-head input[role=switch]'); sw.checked=true; sw.dispatchEvent(new window.Event('change'));
+  for(let i=0;i<150&&!(x.pm.status('homeassistant').state==='connected'&&/lights/i.test(card()?.querySelector('.sv-res')?.textContent||''));i++) await new Promise(r=>setTimeout(r,20));
+  assert.equal(x.pm.status('homeassistant').state,'connected'); assert.match(card().querySelector('.sv-res.ok').textContent,/✓.*lights/i,'result printed on the card'); assert.match(card().querySelector('.sv-pill').textContent,/Connected/);
+  assert.match(card().textContent,/Desk Lights/); assert.match(card().textContent,/Devices LOOI may control/); assert.ok(!/Front Door|Garage/.test(card().textContent),'locks and covers are never listed');
+  const dev=[...card().querySelectorAll('.sv-row')].find(r=>/Christmas Tree/.test(r.textContent)), ds=dev.querySelector('input[role=switch]'); assert.equal(ds.checked,false); ds.checked=true; ds.dispatchEvent(new window.Event('change')); await tick(); await tick(); assert.equal(x.pm.conf('homeassistant').config.devices['switch.xmas'].enabled,true);
+  const off=card().querySelector('.sv-head input[role=switch]'); off.checked=false; off.dispatchEvent(new window.Event('change')); for(let i=0;i<100&&!/Off/.test(card()?.querySelector('.sv-pill')?.textContent||'');i++) await new Promise(r=>setTimeout(r,10));
+  assert.equal(x.pm.conf('homeassistant').enabled,false); assert.match(card().querySelector('.sv-pill').textContent,/Off/); assert.ok(x.pm.secrets.get('homeassistant.token'),'switching off keeps the saved sign-in');
   await x.ha.stop();
 });
 test('Services tab renders untrusted text safely (a device named like an XSS payload is just text)',async()=>{

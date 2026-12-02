@@ -24,7 +24,7 @@ let groqQueue=[]; const groqLog=[];
 await page.route('https://api.groq.com/**',async route=>{ const body=JSON.parse(route.request().postData()); groqLog.push(body); const next=groqQueue.shift()||{content:'[happy] (no script)'};
   await route.fulfill({status:next.status||200,contentType:'application/json',body:JSON.stringify(next.status?{error:{message:'x'}}:{choices:[{message:{content:next.content??null,...(next.tool_calls?{tool_calls:next.tool_calls}:{})}}]})}); });
 // v5: no real third-party traffic in tests. ESPN (which also blocks headless browsers at its CDN), Spotify, Open-Meteo and MediaPipe get canned answers.
-const extLog=[]; await page.route(/^https:\/\/(site\.api\.espn\.com|api\.spotify\.com|accounts\.spotify\.com|api\.open-meteo\.com|geocoding-api\.open-meteo\.com|sports\.core\.api\.espn\.com)\//,async route=>{ extLog.push(route.request().url()); await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({events:[],items:[],results:[]})}); });
+const extLog=[]; await page.route(/^https:\/\/(site\.api\.espn\.com|api\.spotify\.com|accounts\.spotify\.com|api\.open-meteo\.com|geocoding-api\.open-meteo\.com|sports\.core\.api\.espn\.com|gmail\.googleapis\.com|www\.googleapis\.com)\//,async route=>{ extLog.push(route.request().url()); await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({events:[],items:[],results:[],emailAddress:'me@example.com'})}); });
 const tc=(name,args,id='t1')=>({tool_calls:[{id,type:'function',function:{name,arguments:JSON.stringify(args)}}]});
 const L=()=>page.evaluate(()=>window.__looi);
 const ev=(fn,arg)=>page.evaluate(fn,arg);
@@ -117,28 +117,45 @@ await page.click('.tab:text-is("Tasks")'); await wait(300); await wait(300); ok(
 await page.click('.tab:text-is("Services")'); await wait(600); await ev(()=>{ document.getElementById('sheet-body').scrollTop=500; }); const y0=await ev(()=>document.getElementById('sheet-body').scrollTop);
 await ev(async()=>{ await window.__looi.ui.render(); }); await wait(300); ok(y0>0&&Math.abs((await ev(()=>document.getElementById('sheet-body').scrollTop))-y0)<2,`re-render keeps the scroll position (${y0})`);
 await page.click('.tab:text-is("Tasks")'); await wait(300); ok(await ev(()=>document.getElementById('sheet-body').scrollTop)===0,'switching tabs starts at the top');
-// a CONNECTED Google card must still show its switches (it used to collapse to one line, so there was "no way to turn it on")
+// ---- Services tab v5.2: cards with a header On/Off switch, results printed on the card, busy buttons ----
 await page.click('.tab:text-is("Services")'); await wait(500);
-await ev(async()=>{ const pm=window.__looi5.pm; await pm.setConfig('google',{clientId:'1-abc.apps.googleusercontent.com',email:'me@example.com'}); pm.cfg.google.enabled=true; const a=pm.get('google').api.auth; a.tok='x'; a.exp=Date.now()+3e6; await window.__looi.ui.render(); }); await wait(400);
-{ const g=await ev(()=>{ const d=[...document.querySelectorAll('details.svc')].find(x=>/Google/.test(x.querySelector('summary').textContent)); return d&&{open:d.open,boxes:[...d.querySelectorAll('label.perm input[type=checkbox]')].map(c=>({l:c.getAttribute('aria-label'),on:c.checked}))}; });
-  ok(g&&g.open&&g.boxes.length>=5,'connected Google card stays open and shows its permission switches'); ok(g&&g.boxes.find(b=>/drafts/i.test(b.l))?.on===true&&g.boxes.find(b=>/^Send/i.test(b.l))?.on===false,'drafts on by default, sending off');
-  await ev(()=>{ const a=window.__looi5.pm.get('google').api.auth; a.tok=null; a.exp=0; }); await ev(async()=>{ await window.__looi.ui.render(); }); await wait(300);
-  ok(await ev(()=>[...document.querySelectorAll('details.svc button')].some(b=>b.textContent==='Sign in again')),'expired Google sign-in shows a clear "Sign in again" button'); }
-// every service card has an On/Off switch at the top
-{ const card=name=>page.locator('details.svc',{has:page.locator('summary',{hasText:name})}).first();
-  ok(await page.locator('details.svc .svc-on input[role=switch]').count()===await page.locator('details.svc').count(),'every service card has an On/Off switch');
-  const pl=card('Daily planner'); await pl.locator('.svc-on').click(); await wait(400); ok(await ev(()=>window.__looi5.pm.conf('planner').enabled)===false,'switch OFF pauses the service');
-  await card('Daily planner').locator('.svc-on').click(); await wait(400); ok(await ev(()=>window.__looi5.pm.conf('planner').enabled)===true,'switch ON turns it back on');
+{ const card=id=>page.locator(`[data-id="${id}"]`); const res=async id=>(await card(id).locator('.sv-res').allTextContents()).join(' ');
+  ok(await page.locator('#sheet-body details').count()===0,'no collapsing sections that hide switches');
+  ok(await page.locator('.sv-card,.sv-mini').count()>=5&&await page.locator('.sv-card .sv-head input[role=switch], .sv-mini input[role=switch]').count()===await page.locator('.sv-card,.sv-mini').count(),'every service has an On/Off switch');
+  // a connected Google card shows its permission switches; drafts on by default, sending off
+  await ev(async()=>{ const pm=window.__looi5.pm; await pm.setConfig('google',{clientId:'1-abc.apps.googleusercontent.com',email:'me@example.com'}); pm.cfg.google.enabled=true; const a=pm.get('google').api.auth; a.tok='x'; a.exp=Date.now()+3e6; await window.__looi.ui.render(); }); await wait(400);
+  const perms=await card('google').locator('.sv-row input[role=switch]').evaluateAll(xs=>xs.map(c=>({l:c.getAttribute('aria-label'),on:c.checked})));
+  ok(perms.length>=5&&/Connected/.test(await card('google').locator('.sv-pill').textContent()),'connected Google card shows "Connected" and its permission switches');
+  ok(perms.find(b=>/drafts/i.test(b.l))?.on===true&&perms.find(b=>/^Send/i.test(b.l))?.on===false,'drafts on by default, sending off');
+  await ev(async()=>{ const a=window.__looi5.pm.get('google').api.auth; a.tok=null; a.exp=0; await window.__looi.ui.render(); }); await wait(300);
+  ok(/Sign-in needed/.test(await card('google').locator('.sv-pill').textContent())&&await card('google').locator('button',{hasText:'Sign in to Google again'}).count()===1,'expired Google sign-in: pill says so and there is a big "Sign in to Google again" button');
+  // Google ON with a fake Google sign-in that first falsely reports "window closed" (what phones do) and answers later: must end ON
+  await ev(()=>{ window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>{ setTimeout(()=>o.error_callback({type:'popup_closed'}),50); setTimeout(()=>o.callback({access_token:'x',expires_in:3600,scope:o.scope}),900); }}),revoke:(t,cb)=>cb()}}}; });
+  await ev(async()=>{ const pm=window.__looi5.pm; pm.cfg.google.enabled=false; await window.__looi.ui.render(); }); await wait(300);
+  await card('google').locator('.sv-head .sv-sw').click(); await wait(400);
+  ok(await card('google').locator('.sv-wait').count()===1,'while Google sign-in is open the card says "Waiting for Google…" with Cancel');
+  await wait(1200); ok(await ev(()=>window.__looi5.pm.conf('google').enabled)===true&&await card('google').locator('.sv-head input[role=switch]').isChecked(),'Google stays ON after a false "window closed" (the bug that switched it off)');
+  ok(/✓/.test(await res('google')),'result printed on the card: '+(await res('google')).slice(0,60));
+  // switch OFF / ON on a built-in feature
+  await card('planner').locator('.sv-sw').click(); await wait(400); ok(await ev(()=>window.__looi5.pm.conf('planner').enabled)===false,'switch OFF pauses a feature');
+  await card('planner').locator('.sv-sw').click(); await wait(400); ok(await ev(()=>window.__looi5.pm.conf('planner').enabled)===true,'switch ON turns it back on');
+  // Google ON without a client ID: stays off and says why ON THE CARD
   await ev(async()=>{ const pm=window.__looi5.pm; await pm.setConfig('google',{clientId:''}); pm.cfg.google.enabled=false; const a=pm.get('google').api.auth; a.tok=null; a.exp=0; await window.__looi.ui.render(); }); await wait(300);
-  await card('Google').locator('.svc-on').click(); await wait(500);
-  ok(await ev(()=>window.__looi5.pm.conf('google').enabled)===false&&!(await card('Google').locator('input[role=switch]').isChecked()),'Google switch without a client ID stays off'); ok(/client ID/i.test(await page.textContent('#toast')),'and says why (needs the client ID)'); }
-// type in a Services field, then tap a button straight away: the tap must land (the field's save used to redraw the tab and swallow it)
-await page.click('.tab:text-is("Services")'); await wait(600);
-{ const card=page.locator('details.svc',{has:page.locator('summary',{hasText:/Weather/})}).filter({hasNotText:'Daily planner'}); if(!(await card.evaluate(d=>d.open))) await card.locator('summary').click();
-  const fld=card.locator('label.fld input').first(); await fld.fill('Nowhereville'); const before=await ev(()=>window.__looi5.pm.last.get('weather'));
-  { const bb=await card.locator('button',{hasText:/^(Re)?[Cc]onnect$/}).boundingBox(); await page.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await page.mouse.down(); await wait(150); await page.mouse.up(); } await wait(800); // a finger tap: press… hold briefly… release
+  await card('google').locator('.sv-head .sv-sw').click(); await wait(600);
+  ok(await ev(()=>window.__looi5.pm.conf('google').enabled)===false&&!(await card('google').locator('.sv-head input[role=switch]').isChecked()),'Google switch without a client ID stays off'); ok(/client ID/i.test(await res('google')),'and the card says why');
+  // a button shows it is working (spinner) and its result lands on the card
+  await ev(()=>window.__looi5.pm.setConfig('weather',{lat:40.3,lon:-76.6,label:'Test town'})); await page.route(/api\.open-meteo\.com\/v1\/forecast/,async r=>{ await new Promise(x=>setTimeout(x,600)); await r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"results":[]}'}); });
+  const test=card('weather').locator('button',{hasText:'Test now'}); await test.click(); await wait(150);
+  ok(await test.evaluate(b=>b.classList.contains('busy')&&b.disabled),'a pressed button shows it is busy (spinner) and cannot be double-tapped');
+  await wait(1200); ok((await res('weather')).length>3,'its result is printed on the card: '+(await res('weather')).slice(0,60)); await page.unroute(/api\.open-meteo\.com\/v1\/forecast/);
+  // messages ("toasts") are visible above the menu now
+  await ev(()=>window.__looi.ui.toast('hello from a toast')); await wait(200);
+  ok(await ev(()=>{ const t=document.getElementById('toast'); const r=t.getBoundingClientRect(); const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return t.closest('dialog[open]')&&t.contains(top); }),'toasts appear ABOVE the open menu (they used to be hidden behind it)');
+  // type in a field, then tap a button straight away with a finger-like tap: the tap must land
+  const fld=card('weather').locator('.sv-fld input').first(); await fld.fill('Nowhereville'); const was=await ev(()=>window.__looi5.pm.conf('weather').enabled), r0=await res('weather');
+  { const bb=await card('weather').locator('.sv-head .sv-sw').boundingBox(); await page.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await page.mouse.down(); await wait(150); await page.mouse.up(); } await wait(900);
   ok(await ev(()=>window.__looi5.pm.conf('weather').config.place)==='Nowhereville','typed value saved when focus left the field');
-  ok(!!(await ev(()=>window.__looi5.pm.last.get('weather')))&&before===undefined,'the very first tap on Connect right after typing was not lost'); }
+  ok((await ev(()=>window.__looi5.pm.conf('weather').enabled))!==was||(await res('weather'))!==r0,'the very first tap right after typing was not lost (the switch reacted)'); }
 await page.click('#sheet-close');
 // Eyes ↔ Chat
 await page.click('#viewtog button[data-view="chat"]'); await wait(300); ok(await ev(()=>document.body.classList.contains('view-chat')&&!document.getElementById('chatview').hidden),'chat view opens from the face screen');

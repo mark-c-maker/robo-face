@@ -14,11 +14,22 @@ export class GoogleAuth{
   preload(){ if(typeof document==='undefined'||globalThis.google?.accounts?.oauth2) return Promise.resolve(); if(this._p) return this._p;
     return this._p=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true; s.onload=res; s.onerror=()=>{ this._p=null; rej(new Error('Could not load Google sign-in (offline or blocked).')); }; document.head.append(s); }); }
   // Must run inside a tap (popup rules). The script is preloaded at startup so nothing async happens before requestAccessToken.
-  request(clientId,scopes,{hint='',quiet=false}={}){
+  // While a sign-in is open, this.pending = {cancel()} (the Services card shows "Waiting for Google… Cancel").
+  // Phones: Google's sign-in page runs in a separate tab, and the browser often tells this page "the window closed" while you are still
+  // choosing your account. Treating that as a cancel made the switch flip back off. Now 'popup_closed' only starts a 2-minute wait;
+  // the real answer (token or error) still wins, and Cancel always works.
+  request(clientId,scopes,{hint='',quiet=false,waitMs=120000}={}){
     return new Promise((res,rej)=>{
-      const g=globalThis.google?.accounts?.oauth2; if(!g){ this.preload().catch(()=>{}); return rej(new Error('Google sign-in is still loading. Wait a second and turn it on again.')); }
-      const c=g.initTokenClient({client_id:clientId,scope:scopes.join(' '),callback:r=>{ if(r.error) return rej(new Error(r.error_description||r.error)); this.tok=r.access_token; this.exp=this.now()+(Math.max(60,+r.expires_in||3600)-60)*1000; this.granted=new Set(String(r.scope||'').split(' ')); this.onChange?.(); res(this.granted); },include_granted_scopes:true,...(hint?{login_hint:hint}:{}),
-        error_callback:e=>rej(new Error(e?.type==='popup_closed'?'Sign-in window was closed.':e?.type==='popup_failed_to_open'?'The sign-in popup was blocked.':(e?.message||'Sign-in failed')))}); c.requestAccessToken(quiet?{prompt:''}:{}); }); // quiet: already approved before → a quick flash, no consent screen
+      const g=globalThis.google?.accounts?.oauth2; if(!g){ this.preload().catch(()=>{}); return rej(new Error('Google sign-in is still loading. Wait a second and try again.')); }
+      let done=false, timer=null; const finish=(f,v)=>{ if(done) return; done=true; clearTimeout(timer); this.pending=null; this.onPending?.(false); f(v); };
+      this.pending={cancel:()=>finish(rej,Object.assign(new Error('Sign-in cancelled.'),{cancelled:true}))}; this.onPending?.(true);
+      const c=g.initTokenClient({client_id:clientId,scope:scopes.join(' '),include_granted_scopes:true,...(hint?{login_hint:hint}:{}),
+        callback:r=>{ if(r.error) return finish(rej,new Error(r.error==='access_denied'?'Google says access was denied. If this Gmail address is not a Test user of your Google project, add it (Google Auth Platform → Audience → Test users).':(r.error_description||r.error)));
+          this.tok=r.access_token; this.exp=this.now()+(Math.max(60,+r.expires_in||3600)-60)*1000; this.granted=new Set(String(r.scope||'').split(' ')); this.onChange?.(); finish(res,this.granted); },
+        error_callback:e=>{
+          if(e?.type==='popup_closed'){ clearTimeout(timer); timer=setTimeout(()=>finish(rej,new Error('No answer from Google. If you closed the sign-in, try again.')),waitMs); return; }
+          finish(rej,new Error(e?.type==='popup_failed_to_open'?'The sign-in window was blocked. Allow pop-ups for this site, then try again.':(e?.message||'Google sign-in failed.'))); }});
+      try{ c.requestAccessToken(quiet?{prompt:''}:{}); }catch(err){ finish(rej,err); } }); // quiet: already approved before → a quick flash, no consent screen
   }
   revoke(){ return new Promise(res=>{ const t=this.tok; this.expire(); if(!t||!globalThis.google?.accounts?.oauth2) return res(false); try{ globalThis.google.accounts.oauth2.revoke(t,()=>res(true)); }catch{ res(false); } }); }
 }
@@ -68,7 +79,10 @@ export function createGoogle({fetcher=http,auth=new GoogleAuth(),base={gmail:'ht
       const t=auth.token(); if(!t) return {ok:false,needs:'signin',error:'Google sign-in has expired. Tap Connect under Services to sign in again.'};
       const r=await fetcher(base[root]+path,{method,json,headers:{Authorization:'Bearer '+t},timeout:15000,maxText:3e6});
       if(r.status===401){ auth.expire(); return {ok:false,needs:'signin',error:'Google sign-in has expired. Tap Connect under Services to sign in again.'}; }
-      if(r.status===403) return {ok:false,error:'Google refused that (403). The permission may not have been granted at sign-in, or an API is not enabled for your project.'};
+      if(r.status===403){ const t=String(r.text||''), api=root==='cal'?'Google Calendar API':'Gmail API';
+        if(/SERVICE_DISABLED|accessNotConfigured|has not been used in project|is disabled/i.test(t)) return {ok:false,apiOff:true,error:`The ${api} is switched off in your Google Cloud project. Turn it on: console.cloud.google.com → APIs & Services → Library → ${api} → Enable. Then wait a minute.`};
+        if(/insufficient|scope/i.test(t)) return {ok:false,error:'Google did not give LOOI this permission at sign-in. Turn the permission on again in Services → Google.'};
+        return {ok:false,error:'Google refused that (403). The permission may not have been granted at sign-in, or an API is not enabled for your project.'}; }
       if(r.status===429) return {ok:false,error:'Google says slow down (429). Try again in a minute.'};
       if(r.status===0) return {ok:false,error:r.error==='timeout'?'Google did not answer in time.':'Could not reach Google.'};
       return r.ok?{ok:true,json:r.json,status:r.status}:{ok:false,error:`Google answered HTTP ${r.status}${r.json?.error?.message?': '+short(r.json.error.message,120):''}.`,status:r.status};
@@ -158,12 +172,12 @@ export function createGoogle({fetcher=http,auth=new GoogleAuth(),base={gmail:'ht
     async connect(c){
       if(!c.cfg.clientId) return {ok:false,error:'Enter your Google OAuth client ID first.'}; const scopes=scopesFor(c.perms); if(!scopes.length) return {ok:false,error:'Turn on at least one permission first.'};
       const quiet=!!c.cfg.email&&(c.cfg.approved||[]).length>0&&scopes.every(s=>(c.cfg.approved||[]).includes(s));
-      try{ await auth.request(c.cfg.clientId.trim(),scopes,{hint:c.cfg.email||'',quiet}); }catch(e){ return {ok:false,error:String(e.message||e)}; }
+      try{ await auth.request(c.cfg.clientId.trim(),scopes,{hint:c.cfg.email||'',quiet}); }catch(e){ return {ok:false,cancelled:!!e.cancelled,error:String(e.message||e)}; }
       const gr=auth.granted instanceof Set&&auth.granted.size?auth.granted:null, missing=gr?scopes.filter(s=>!gr.has(s)):[]; // Google lets people untick boxes on the consent screen: say which powers were NOT granted
-      let email=''; if(c.perms['mail.read']||c.perms['mail.organize']){ const p=await G.gm('/profile'); if(!p.ok) return {ok:false,error:p.error}; email=p.json.emailAddress||''; me=email.toLowerCase(); }
+      let email=c.cfg.email||'', warn=''; if(c.perms['mail.read']||c.perms['mail.organize']){ const p=await G.gm('/profile'); if(p.ok){ email=p.json.emailAddress||''; me=email.toLowerCase(); } else warn=p.error; }
       await c.setCfg({email,approved:gr?[...gr]:scopes});
       const names={'https://www.googleapis.com/auth/gmail.readonly':'read Gmail','https://www.googleapis.com/auth/gmail.modify':'organize Gmail','https://www.googleapis.com/auth/gmail.compose':'drafts/sending','https://www.googleapis.com/auth/calendar.readonly':'Calendar'};
-      return {ok:true,detail:(email||'signed in (calendar only)')+(missing.length?` · not allowed in Google's screen: ${missing.map(s=>names[s]||s).join(', ')}`:'')};
+      return {ok:true,warn:warn||undefined,detail:(email?'signed in as '+email:'signed in')+(missing.length?` · not allowed in Google's screen: ${missing.map(s=>names[s]||s).join(', ')}`:'')+(warn?' · but: '+warn:'')};
     },
     async disconnect(c){ await auth.revoke(); try{ c.secret.del('session'); }catch{} me=null; drafts.clear(); await c.setCfg({email:'',approved:[]}); },
     api:{events:a=>events(a||{range:'today'}),auth,helpers:G}};

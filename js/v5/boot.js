@@ -49,7 +49,7 @@ async function boot(c){
   ui.confirm=q=>{ tapOnly=typeof q==='string'&&q.startsWith(TAP); if(tapOnly&&!env.muted()) env.say?.('Please tap Yes or No on the screen.','curious'); const p=oc(tapOnly?q.slice(TAP.length)+'\n\n🔒 Tap Yes or No. Saying "yes" is disabled for this one.':q); const reset=()=>{ tapOnly=false; }; p.then(reset,reset); return p; };
   ui.answerConfirm=v=>tapOnly?false:oa(v);
   if(typeof document!=='undefined') for(const href of CSS) if(!document.querySelector(`link[href="${href}"]`)){ const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.append(l); }
-  activityChip(bus); if(H.ui) installServices({pm,reg,choreo,ext:{...H.ui,confirm:q=>ui.confirm(q)},toast:(m,a)=>ui.toast(m,a)}); else console.warn('[v5] sheet.js hook missing: v5 tabs not installed');
+  activityChip(bus); if(H.ui) installServices({pm,reg,choreo,ext:{...H.ui,confirm:q=>ui.confirm(q)},toast:(m,a)=>ui.toast(m,a),open:t=>ui.open(t)}); else console.warn('[v5] sheet.js hook missing: v5 tabs not installed');
   // ---------- the feature context every v5 feature receives (see docs/DEVELOPING-v5.md) ----------
   const ext=H.ui?{...H.ui,confirm:q=>ui.confirm(q),toast:(m,a)=>ui.toast(m,a)}:null, tap=new VisionTap();
   const sceneSubs=[], tracker=new SceneTracker({emit:e=>{ for(const f of sceneSubs){ try{ f(e); }catch(err){ console.warn('[v5 scene]',err); } } }});

@@ -12,12 +12,43 @@ details.svc summary{font-weight:600}.st{font-size:.72rem;font-weight:400;margin-
 #sheet-tabs{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}#sheet-tabs .tab{scroll-snap-align:start}
 /* Me tab quiet-hours row: two time pickers + labels must fit 360 px */
 #sheet-body .chk{flex-wrap:wrap;row-gap:6px}#sheet-body .chk input[type=time]{width:auto;min-width:0;max-width:8.5em;flex:0 1 auto}
-/* Services card On/Off switch */
-.svc-on{display:flex;align-items:center;gap:10px;margin:10px 0 4px;min-height:44px;cursor:pointer;font-size:.95rem}
-.svc-on input{position:absolute;opacity:0;width:1px;height:1px}
-.svc-knob{flex:0 0 auto;width:52px;height:30px;border-radius:999px;background:#27394d;position:relative;transition:background .2s}
-.svc-knob::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#cfe8f5;transition:transform .2s}
-.svc-on input:checked+.svc-knob{background:#1d8a63}.svc-on input:checked+.svc-knob::after{transform:translateX(22px)}
-.svc-on input:focus-visible+.svc-knob{outline:2px solid #78dcff;outline-offset:2px}.svc-on input:disabled+.svc-knob{opacity:.5}
-.svc-on .dim{font-size:.8rem}
-.mvdetail{margin-top:12px;padding:10px 12px;border:1px solid #1b2733;border-radius:12px;background:#0a1118}.mvdetail:empty{display:none}.mvdetail p{margin:4px 0}
+/* every button shows it was pressed, and busy buttons look busy */
+button{transition:transform .08s,filter .08s,background-color .15s}
+button:active:not(:disabled){transform:scale(.96);filter:brightness(1.35)}
+button:disabled{opacity:.55;cursor:default}
+button.busy{position:relative;color:transparent!important}button.busy::after{content:'';position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #cfe8f5;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+dialog #toast{position:fixed;z-index:50}
+/* ---- Services tab v5.2 (js/ui/services.js) ---- */
+.sv-card{border:1px solid #1b2733;border-radius:16px;background:#0a1118;padding:12px 14px;margin:12px 0}
+.sv-card.is-on{border-color:#1d5a43}
+.sv-head{display:flex;align-items:center;gap:12px}
+.sv-icon{font-size:1.5rem;line-height:1;flex:0 0 auto}
+.sv-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.sv-title b{font-size:1rem;overflow-wrap:anywhere}
+.sv-pill{align-self:flex-start;font-size:.72rem;padding:2px 9px;border-radius:999px;background:#27394d;color:#cfe8f5}
+.sv-pill.ok{background:#1d5a43;color:#c8ffe6}.sv-pill.warn{background:#6a5a1d;color:#fff2c0}.sv-pill.bad{background:#6a2a2a;color:#ffd6d6}.sv-pill.off{background:#1b2733;color:#8fa6ba}
+.sv-desc{margin:8px 0 4px}
+.sv-sw{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;min-width:56px;min-height:44px;justify-content:flex-end;cursor:pointer}
+.sv-sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sv-knob{width:52px;height:30px;border-radius:999px;background:#27394d;position:relative;transition:background .2s}
+.sv-knob::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#cfe8f5;transition:transform .2s}
+.sv-sw input:checked+.sv-knob{background:#1d8a63}.sv-sw input:checked+.sv-knob::after{transform:translateX(22px)}
+.sv-sw input:focus-visible+.sv-knob{outline:2px solid #78dcff;outline-offset:2px}.sv-sw input:disabled+.sv-knob{opacity:.5}
+.sv-sw:active .sv-knob::after{width:28px}
+.sv-res{margin:8px 0;padding:8px 10px;border-radius:10px;background:#111a24;font-size:.88rem;overflow-wrap:anywhere}
+.sv-res.ok{background:#12352a;color:#c8ffe6}.sv-res.bad{background:#3a1717;color:#ffd6d6}.sv-res.warn{background:#3a3214;color:#fff2c0}
+.sv-wait{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border-radius:10px;background:#16303f;font-size:.88rem}.sv-wait span{flex:1}
+.sv-sec{margin-top:10px;padding-top:6px;border-top:1px solid #15202b}
+.sv-fld>span:first-child{display:block}.sv-saved{color:#7dffc8;font-size:.78rem;margin-left:6px}
+.sv-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid #121c26}.sv-row:last-child{border-bottom:0}
+.sv-main{flex:1;min-width:0;overflow-wrap:anywhere}.sv-main .risk{display:inline-block;margin-top:3px;font-size:.68rem;padding:1px 7px;border-radius:8px;background:#27394d}
+.sv-main .risk.write{background:#5a4a1d}.sv-main .risk.sensitive{background:#6a2a2a}
+.sv-acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+.sv-btn{min-height:44px;padding:10px 16px;border-radius:12px;font-size:.92rem}
+.sv-btn.primary{background:#78dcff;color:#021018;border:0;font-weight:700}.sv-btn.danger{border-color:#6a2a2a;color:#ffb3b3}
+.sv-btn.sm{min-height:40px;padding:8px 12px}.sv-btn.link{background:transparent;border:0;color:#78dcff;padding:8px 0;min-height:40px}
+.sv-danger{margin-top:12px}
+.sv-box:empty{display:none}
+.sv-minis{display:flex;flex-direction:column;gap:8px}
+.sv-mini{display:flex;align-items:center;gap:12px;border:1px solid #1b2733;border-radius:14px;background:#0a1118;padding:10px 12px}.sv-mini.is-on{border-color:#1d5a43}
+.sv-mini .dim{font-size:.8rem}.mvdetail{margin-top:12px;padding:10px 12px;border:1px solid #1b2733;border-radius:12px;background:#0a1118}.mvdetail:empty{display:none}.mvdetail p{margin:4px 0}
