@@ -16,7 +16,7 @@ export class GoogleAuth{
   // Must run inside a tap (popup rules). The script is preloaded at startup so nothing async happens before requestAccessToken.
   request(clientId,scopes,{hint='',quiet=false}={}){
     return new Promise((res,rej)=>{
-      const g=globalThis.google?.accounts?.oauth2; if(!g) return rej(new Error('Google sign-in is still loading. Try again in a moment.'));
+      const g=globalThis.google?.accounts?.oauth2; if(!g){ this.preload().catch(()=>{}); return rej(new Error('Google sign-in is still loading. Wait a second and turn it on again.')); }
       const c=g.initTokenClient({client_id:clientId,scope:scopes.join(' '),callback:r=>{ if(r.error) return rej(new Error(r.error_description||r.error)); this.tok=r.access_token; this.exp=this.now()+(Math.max(60,+r.expires_in||3600)-60)*1000; this.granted=new Set(String(r.scope||'').split(' ')); this.onChange?.(); res(this.granted); },include_granted_scopes:true,...(hint?{login_hint:hint}:{}),
         error_callback:e=>rej(new Error(e?.type==='popup_closed'?'Sign-in window was closed.':e?.type==='popup_failed_to_open'?'The sign-in popup was blocked.':(e?.message||'Sign-in failed')))}); c.requestAccessToken(quiet?{prompt:''}:{}); }); // quiet: already approved before → a quick flash, no consent screen
   }

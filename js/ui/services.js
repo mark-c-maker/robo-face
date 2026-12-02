@@ -15,7 +15,7 @@ export function installServices({pm,ext,toast,reg,choreo}){
     let last=String(cur);
     el.onchange=async()=>{ const v=el.value.trim();
       if(f.secret){ if(!v) return; pm.secrets.set(pl.id+'.'+f.key,v); el.value=''; el.placeholder='••••••• saved on this device'; }
-      else{ if(v===last) return; last=v; await pm.setConfig(pl.id,{[f.key]:v}); }
+      else{ if(v===last) return; last=v; await pm.setConfig(pl.id,{[f.key]:v}); if(pl.id==='google'&&v) pl.api?.auth?.preload?.().catch(()=>{}); } // load Google's sign-in script now, so the On switch can open the popup straight away
       toast('Saved'); };
     return h('label',{class:'fld'},f.label,el,f.help?h('small',{class:'dim'},f.help):null);
   };
@@ -43,7 +43,15 @@ export function installServices({pm,ext,toast,reg,choreo}){
         else toast(cb.checked?'Allowed':'Turned off'); }; return h('label',{class:'perm chk'},cb,' ',p.label,h('span',{class:'risk '+p.risk},RISK[p.risk]||p.risk)); });
       const acts=[]; if(pl.connect||pl.status) acts.push(btn(st.state==='connected'?'Reconnect':st.state==='needs-signin'?'Sign in again':'Connect',async()=>{ const r=await pm.connect(pl.id); toast(r.ok?(r.detail||'Connected'):r.error); render(); }));
       if(c.enabled&&pl.status) acts.push(btn('Disconnect & erase local key',async()=>{ if(await ext.confirm(`Disconnect ${pl.name} and erase its saved credentials from this device?`)){ await pm.disconnect(pl.id); render(); } }));
-      cards.push(h('details',{class:'svc',open:true},h('summary',{},`${pl.icon||'🔌'} ${pl.name} `,h('span',{class:'st '+st.state},badge(pl))),
+      // On/Off switch at the top of every card. ON = connect (sign-in popups need this tap) or simply enable; OFF = pause, keeping settings and keys.
+      const sw=h('input',{type:'checkbox',role:'switch',checked:!!c.enabled,'aria-label':`${pl.name} on or off`});
+      sw.onchange=async()=>{ sw.disabled=true;
+        if(sw.checked){ toast(`Turning on ${pl.name}…`); const r=pl.connect?await pm.connect(pl.id):await pm.setEnabled(pl.id,true);
+          if(!r.ok){ sw.checked=false; toast(r.error||`${pl.name} could not be turned on`); } else toast(`${pl.name} is on${r.detail?' · '+r.detail:''}`); }
+        else{ await pm.setEnabled(pl.id,false); toast(`${pl.name} is off. Your settings are kept.`); }
+        sw.disabled=false; render(); };
+      const onoff=h('label',{class:'svc-on'},sw,h('span',{class:'svc-knob','aria-hidden':'true'}),h('b',{},c.enabled?'On':'Off'),h('span',{class:'dim'},c.enabled?(st.state==='connected'?'LOOI can use this':st.state==='needs-signin'?'sign-in needed: tap Sign in again below':'turned on, '+(st.detail||'not connected')):'LOOI will not use this'));
+      cards.push(h('details',{class:'svc',open:true},h('summary',{},`${pl.icon||'🔌'} ${pl.name} `,h('span',{class:'st '+st.state},badge(pl))),onoff,
         h('p',{class:'dim'},pl.description+(st.detail?` · ${st.detail}`:'')),(pl.fields||[]).map(f=>field(pl,f)),perms.length?h('h5',{},'What LOOI may do'):null,perms,h('div',{class:'add'},...acts),await panel(pl))); }
     const acts=pm.acts.slice(-10).reverse();
     return [h('p',{class:'dim'},'Everything here is optional. LOOI can only do what you switch on, every action is logged (Log tab), and sensitive ones ask first.'),...cards,h('h4',{},'Recent activity'),acts.length?acts.map(a=>row(a.text,new Date(a.ts).toLocaleTimeString())):h('p',{class:'dim'},'Nothing yet.')];
