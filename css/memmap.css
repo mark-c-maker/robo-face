@@ -1,0 +1,12 @@
+/* 3D memory map (js/ui/memmap.js), top of the Memory tab. Phone width 360-412 px, tap targets >= 40 px. */
+.mm{margin:4px 0 14px}
+.mm-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.mm-head h4{margin:6px 0}.mm-head .dim{font-size:.75rem}
+.mm-wrap{position:relative;height:min(52dvh,340px);border:1px solid #1b2733;border-radius:14px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%,#0f1c2b 0%,#070b11 70%)}
+.mm-cv{position:static;inset:auto;display:block;width:100%;height:100%; /* style.css styles every canvas as the full-screen face; not this one */cursor:grab;touch-action:none}.mm-cv:active{cursor:grabbing}
+.mm-fs{position:absolute;right:8px;top:8px;min-height:40px;background:#111a24cc}
+.mm-wrap.mm-full{position:fixed;inset:0;height:auto;z-index:20;border-radius:0;border:0}
+.mm-wrap.mm-full .mm-fs{top:calc(8px + env(safe-area-inset-top))}
+.mm-legend .chip{border-left:4px solid var(--mm,#789);opacity:.5}.mm-legend .chip.on{opacity:1;background:#111a24;color:#cfe8f5;border-top:1px solid #27394d;border-right:1px solid #27394d;border-bottom:1px solid #27394d}
+.mm-card{min-height:44px;padding:10px 12px;border:1px solid #1b2733;border-radius:12px;background:#0a1118;overflow-wrap:anywhere}
+.mm-card b{display:block;margin-bottom:4px}.mm-rel{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}

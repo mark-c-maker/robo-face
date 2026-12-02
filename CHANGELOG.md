@@ -1,5 +1,10 @@
 # Changelog
 
+## v5.1: memory map + scrolling fix
+- **3D memory map** at the top of the Memory tab (`js/ui/memmap.js`, `css/memmap.css`): your memories by category, learned objects linked to the places they live, camera sightings and running jokes as a rotating constellation. Memories that share words are linked. Drag to rotate, pinch or scroll to zoom, tap a star to read it and jump to related ones, full-screen button, category filters. Drawn on the phone (no library, nothing sent anywhere); the animation stops when idle or when you leave the tab.
+- **Fixed: the ☰ menu jumped to the top** whenever the open tab redrew itself (for example after a setting was saved). Redrawing the same tab now keeps your scroll position; only switching tabs starts at the top. Settings fields on the Services tab no longer save and redraw when nothing changed.
+- Tests: 460 unit tests and 95 browser checks, all passing.
+
 ## v5: real-world powers
 
 v5 adds integrations, camera games, personality and more animations on top of v4. Everything v4 did still works. Every v5 feature starts inside its own safety net: if one fails, the others keep working and a toast names it; if all of v5 fails, v4 runs as before.

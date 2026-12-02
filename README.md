@@ -103,6 +103,8 @@ All tabs are in the ☰ menu. The tab row scrolls sideways (13 tabs: Chat, Memor
 
 **Gesture games (Games tab).** Rock-paper-scissors and Simon says with your hand in front of the camera. "Let's play rock paper scissors" works by voice too. Say "stop" or tap ✕ to quit.
 
+**3D memory map.** The top of the Memory tab shows everything LOOI remembers as a rotating star map: memories grouped by category, your things linked to the places they live, what the camera has seen, and running jokes. Related memories are linked. Drag to rotate, pinch to zoom, tap a star to read it.
+
 **Teach an object.** Hold something up and say "this is my blue mug, it lives on the shelf". LOOI saves a small colour signature and thumbnail on the phone. Later: "where does my mug go?", and it may ask "Is that your mug?" when it sees it (rarely; "no" makes it ask less). Edit or delete learned objects in the Memory tab.
 
 **Where did I last see it.** "When did you last see a cup?" works for things the camera's detector knows (80 common object types). It answers only from what the camera really saw this session.
@@ -133,8 +135,8 @@ All tabs are in the ☰ menu. The tab row scrolls sideways (13 tabs: Chat, Memor
 
 You need Node 20+ once: `npm install`.
 
-- `npm test`: 455 unit tests (Node's test runner, jsdom, fake IndexedDB). All pass. They use mocks for every outside service.
-- `node tests/e2e.mjs`: 87 browser checks on the real app. All pass. It uses Playwright's Chromium if installed, otherwise your installed Microsoft Edge or Chrome. Groq, ESPN, Spotify and Open-Meteo are stubbed.
+- `npm test`: 460 unit tests (Node's test runner, jsdom, fake IndexedDB). All pass. They use mocks for every outside service.
+- `node tests/e2e.mjs`: 95 browser checks on the real app. All pass. It uses Playwright's Chromium if installed, otherwise your installed Microsoft Edge or Chrome. Groq, ESPN, Spotify and Open-Meteo are stubbed.
 
 Details, and the list of live checks to do on the phone: [docs/TESTING.md](docs/TESTING.md).
 

@@ -11,13 +11,13 @@ Unit tests:
 ```
 npm test
 ```
-Last result: **455 tests, all passing.**
+Last result: **460 tests, all passing.**
 
 Browser test (the whole app in a real browser):
 ```
 node tests/e2e.mjs
 ```
-Last result: **87 checks, all passing**, in installed Microsoft Edge. It uses Playwright's own Chromium if you installed it (`npx playwright install chromium`), otherwise your installed Edge or Chrome, so nothing extra downloads on Windows. It loads the real MediaPipe models from the CDN with a fake camera. Groq, ESPN, Spotify and Open-Meteo are stubbed with canned answers; ESPN's CDN also blocks headless browsers, so it can't be called for real here.
+Last result: **95 checks, all passing**, in installed Microsoft Edge. It uses Playwright's own Chromium if you installed it (`npx playwright install chromium`), otherwise your installed Edge or Chrome, so nothing extra downloads on Windows. It loads the real MediaPipe models from the CDN with a fake camera. Groq, ESPN, Spotify and Open-Meteo are stubbed with canned answers; ESPN's CDN also blocks headless browsers, so it can't be called for real here.
 
 The app itself needs none of this. `node_modules` is only for tests.
 
