@@ -45,7 +45,7 @@ export function installPersonaUI(F,parts={},opts={}){
     const en=h('input',{type:'checkbox',checked:c.enabled,'aria-label':'Battery reactions'}), sv=h('input',{type:'checkbox',checked:c.saver,'aria-label':'Power saver'});
     en.onchange=async()=>{ await B.setCfg({enabled:en.checked}); render(); }; sv.onchange=async()=>{ await B.setCfg({saver:sv.checked}); render(); };
     const th=input('25, 15, 5',{value:c.thresholds.join(', '),inputmode:'numeric','aria-label':'Warning levels in percent'});
-    th.onchange=async()=>{ const r=await B.setCfg({thresholds:th.value.split(/[,\s]+/).filter(Boolean)}); toast(r.ok?'Saved':r.error); render(); };
+    th.onchange=async()=>{ const r=await B.setCfg({thresholds:th.value.split(/[,\s]+/).filter(Boolean)}); toast(r.ok?'Saved':r.error); }; // no redraw: change fires on blur, i.e. when you tap the next button
     out.push(h('label',{class:'chk'},en,' Tell me when I get hungry for power'),h('label',{class:'chk'},sv,' Power saver when low (sleepier, camera slower)'),h('label',{class:'fld'},'Warn at (%)',th));
     return out;
   }

@@ -116,7 +116,15 @@ await page.click('.tab:text-is("Tasks")'); await wait(300); await wait(300); ok(
 // scrolling: a re-render of the same tab keeps the scroll position (Services used to jump to the top)
 await page.click('.tab:text-is("Services")'); await wait(600); await ev(()=>{ document.getElementById('sheet-body').scrollTop=500; }); const y0=await ev(()=>document.getElementById('sheet-body').scrollTop);
 await ev(async()=>{ await window.__looi.ui.render(); }); await wait(300); ok(y0>0&&Math.abs((await ev(()=>document.getElementById('sheet-body').scrollTop))-y0)<2,`re-render keeps the scroll position (${y0})`);
-await page.click('.tab:text-is("Tasks")'); await wait(300); ok(await ev(()=>document.getElementById('sheet-body').scrollTop)===0,'switching tabs starts at the top'); await page.click('#sheet-close');
+await page.click('.tab:text-is("Tasks")'); await wait(300); ok(await ev(()=>document.getElementById('sheet-body').scrollTop)===0,'switching tabs starts at the top');
+// type in a Services field, then tap a button straight away: the tap must land (the field's save used to redraw the tab and swallow it)
+await page.click('.tab:text-is("Services")'); await wait(600);
+{ const card=page.locator('details.svc',{has:page.locator('summary',{hasText:/Weather/})}).filter({hasNotText:'Daily planner'}); if(!(await card.evaluate(d=>d.open))) await card.locator('summary').click();
+  const fld=card.locator('label.fld input').first(); await fld.fill('Nowhereville'); const before=await ev(()=>window.__looi5.pm.last.get('weather'));
+  { const bb=await card.locator('button',{hasText:/^(Re)?[Cc]onnect$/}).boundingBox(); await page.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await page.mouse.down(); await wait(150); await page.mouse.up(); } await wait(800); // a finger tap: press… hold briefly… release
+  ok(await ev(()=>window.__looi5.pm.conf('weather').config.place)==='Nowhereville','typed value saved when focus left the field');
+  ok(!!(await ev(()=>window.__looi5.pm.last.get('weather')))&&before===undefined,'the very first tap on Connect right after typing was not lost'); }
+await page.click('#sheet-close');
 // Eyes ↔ Chat
 await page.click('#viewtog button[data-view="chat"]'); await wait(300); ok(await ev(()=>document.body.classList.contains('view-chat')&&!document.getElementById('chatview').hidden),'chat view opens from the face screen');
 ok((await page.textContent('#chatview')).includes('Lo-fi it is')||(await ev(()=>document.querySelectorAll('#chatview [class*=msg], #chatview li, #chatview .m').length))>0,'chat view shows the existing conversation');
