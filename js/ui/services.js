@@ -10,7 +10,7 @@ export function installServices({pm,ext,toast,reg,choreo}){
   const badge=pl=>{ const s=pm.status(pl.id); return {connected:'● connected','needs-signin':'● sign in again',error:'● error',disconnected:'○ off'}[s.state]||s.state; };
   const field=(pl,f)=>{
     const cur=f.secret?'':(pm.conf(pl.id).config[f.key]??''), el=f.type==='select'?h('select',{},(f.options||[]).map(o=>h('option',{value:o,selected:o===(cur||f.options[0])},o))):input(f.secret?(pm.secrets.has(pl.id+'.'+f.key)?'••••••• saved on this device':'paste here'):(f.placeholder||''),{type:f.type==='password'?'password':'text',value:cur,autocomplete:'off',spellcheck:'false'});
-    el.onchange=async()=>{ const v=el.value.trim(); if(f.secret){ if(v) pm.secrets.set(pl.id+'.'+f.key,v); } else await pm.setConfig(pl.id,{[f.key]:v}); toast('Saved'); render(); };
+    el.onchange=async()=>{ const v=el.value.trim(); if(f.secret){ if(!v) return; pm.secrets.set(pl.id+'.'+f.key,v); } else{ if(v===String(cur)) return; await pm.setConfig(pl.id,{[f.key]:v}); } toast('Saved'); render(); }; // nothing changed → no save, no redraw
     return h('label',{class:'fld'},f.label,el,f.help?h('small',{class:'dim'},f.help):null);
   };
   const panel=async pl=>{

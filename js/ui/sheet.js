@@ -110,8 +110,11 @@ export function createUI(d){
     tabs.replaceChildren(...TABS.map(([k,l])=>h('button',{class:'tab'+(k===cur?' on':''),onclick:()=>{ cur=k; render(); }},l)));
     let nodes; try{ nodes=await R[cur](); }catch(e){ console.error('[ui]',cur,e); nodes=[h('p',{class:'dim'},'Could not load: '+e.message)]; }
     if(my!==rid) return;
-    body.replaceChildren(...[].concat(nodes).flat(Infinity).filter(Boolean)); body.scrollTop=0;
+    // v5: a re-render of the SAME tab (a setting saved, a button pressed) keeps the scroll position; only switching tabs starts at the top
+    const same=shown===cur&&sheet.open, y=body.scrollTop;
+    body.replaceChildren(...[].concat(nodes).flat(Infinity).filter(Boolean)); body.scrollTop=same?y:0; shown=cur;
   }
+  let shown=null; sheet.addEventListener?.('close',()=>{ shown=null; });
   function open(tab){ if(tab) cur=tab; if(!sheet.open) sheet.showModal(); render(); }
   function close(){ if(sheet.open) sheet.close(); }
   $('menu').onclick=()=>open(); $('sheet-close').onclick=close;

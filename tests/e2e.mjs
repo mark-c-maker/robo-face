@@ -102,6 +102,21 @@ await page.click('#menu'); const tabs=await ev(()=>[...document.querySelectorAll
 for(const t of ['Services','Home','Music','Sports','Printer','Games']){ ok(tabs.includes(t),`tab "${t}" exists`); if(!tabs.includes(t)) continue; await page.click(`.tab:text-is("${t}")`); await wait(400); const txt=await page.textContent('#sheet-body'); ok(txt.length>20&&!txt.includes('[object')&&!/\bundefined\b/.test(txt)&&!txt.includes('NaN'),`tab "${t}" renders cleanly`); }
 await page.click('.tab:text-is("Me")'); await wait(300); ok(/battery/i.test(await page.textContent('#sheet-body')),'Me tab shows battery awareness (real status or "not supported")');
 await page.click('.tab:text-is("Memory")'); await wait(300); ok(/objects/i.test(await page.textContent('#sheet-body')),'Memory tab has the learned-objects section'); await page.click('#sheet-close');
+// 3D memory map
+await ev(async()=>{ const m=window.__looi.memory; await m.add({text:'Likes building LEGO robots',cat:'preference',source:'user-manual'}); await m.add({text:'Working on a robot dragster',cat:'project',source:'user-manual'}); await m.add({text:'Name is Mark',cat:'profile',source:'user-manual'}); });
+await page.click('#menu'); await page.click('.tab:text-is("Memory")'); await page.waitForSelector('#sheet-body canvas.mm-cv'); await wait(1500);
+ok(/Memory map/.test(await page.textContent('#sheet-body'))&&/3 memories/.test(await page.textContent('.mm-head')),'3D memory map is at the top of the Memory tab with real counts');
+ok(await ev(()=>{ const c=document.querySelector('canvas.mm-cv'), x=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let lit=0; for(let i=3;i<x.length;i+=4) if(x[i]>0) lit++; return lit>200; }),'the map actually draws (non-blank canvas)');
+await ev(()=>{ const L=window.__looi5.F.memmap.live; L.select(L.g.nodes.find(x=>x.id.startsWith('m'))); }); await wait(200);
+ok(/Likes building LEGO robots|Working on a robot dragster|Name is Mark/.test(await page.textContent('.mm-card')),'selecting a star shows that memory as text');
+const box=await (await page.$('canvas.mm-cv')).boundingBox(); const yaw0=await ev(()=>window.__looi5.F.memmap.live.yaw); await page.mouse.move(box.x+100,box.y+100); await page.mouse.down(); await page.mouse.move(box.x+180,box.y+120,{steps:5}); await page.mouse.up();
+ok(Math.abs((await ev(()=>window.__looi5.F.memmap.live.yaw))-yaw0)>.3,'dragging rotates the map');
+await page.click('.mm-fs'); ok(await ev(()=>document.querySelector('.mm-wrap').classList.contains('mm-full')),'full-screen map'); await page.click('.mm-fs');
+await page.click('.tab:text-is("Tasks")'); await wait(300); await wait(300); ok(await ev(()=>{ const L=window.__looi5.F.memmap.live; return !L||L.raf===0; }),'leaving the tab leaves no map animation running');
+// scrolling: a re-render of the same tab keeps the scroll position (Services used to jump to the top)
+await page.click('.tab:text-is("Services")'); await wait(600); await ev(()=>{ document.getElementById('sheet-body').scrollTop=500; }); const y0=await ev(()=>document.getElementById('sheet-body').scrollTop);
+await ev(async()=>{ await window.__looi.ui.render(); }); await wait(300); ok(y0>0&&Math.abs((await ev(()=>document.getElementById('sheet-body').scrollTop))-y0)<2,`re-render keeps the scroll position (${y0})`);
+await page.click('.tab:text-is("Tasks")'); await wait(300); ok(await ev(()=>document.getElementById('sheet-body').scrollTop)===0,'switching tabs starts at the top'); await page.click('#sheet-close');
 // Eyes ↔ Chat
 await page.click('#viewtog button[data-view="chat"]'); await wait(300); ok(await ev(()=>document.body.classList.contains('view-chat')&&!document.getElementById('chatview').hidden),'chat view opens from the face screen');
 ok((await page.textContent('#chatview')).includes('Lo-fi it is')||(await ev(()=>document.querySelectorAll('#chatview [class*=msg], #chatview li, #chatview .m').length))>0,'chat view shows the existing conversation');
