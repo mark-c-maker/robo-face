@@ -4,7 +4,7 @@ const at=(h,m=0)=>new Date(2026,10,28,h,m).getTime();
 function rig({t=at(12),mode='awake',idle=true,muted=false,rng=()=>0,ask='spoke'}={}){
   const c={t}, S={mode,idle,muted,busy:false,speaking:false}, calls={play:[],say:[],ask:[],toast:[],wake:0}; const reg=buildRegistry();
   const choreo={reg,idle:true,play:(id,o)=>{ calls.play.push([id,o||{}]); return {ok:true}; }};
-  const proactive=new Proactive({now:()=>c.t}), mood=new Mood({now:()=>c.t});
+  const proactive=new Proactive({now:()=>c.t}), mood=new Mood({now:()=>c.t}); proactive.cfg.aiChatter=true; // these tests cover chatty mode (Me tab); the quiet-helper default is tested in helper.test.js
   const env={mode:()=>S.mode,busy:()=>S.busy,speaking:()=>S.speaking,idle:()=>S.idle,muted:()=>S.muted,camera:()=>true,personVisible:()=>S.person??true,
     wake:()=>{ calls.wake++; S.mode='awake'; },say:(t,m)=>{ calls.say.push([t,m]); },toast:m=>calls.toast.push(m),askEvent:async(t,l)=>{ calls.ask.push([t,l]); return typeof ask==='function'?ask():ask; }};
   const d=new Director({choreo,proactive,mood,env,now:()=>c.t,rng}); const ids=()=>calls.play.map(p=>p[0]);

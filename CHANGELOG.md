@@ -1,5 +1,16 @@
 # Changelog
 
+## v5.3: quiet helper
+LOOI now earns its spot on the shelf by keeping watch instead of chatting. Everything below runs without the AI, so it costs no credits.
+- **Quiet by default.** LOOI no longer asks the AI to greet you or comment on what its camera sees. Camera reactions are silent, and it no longer gets "offended" when ignored or nags about stretch breaks. To bring the chatter back, turn on **Chatty mode** in ☰ → Me.
+- **AI credits meter** (☰ → Me): tokens used today and over the last 7 days, split by reason, taken from the numbers Groq sends back. An optional **daily limit** stops LOOI from using the AI on its own; it still always answers you (`js/brain/meter.js`).
+- **Glance line** under the eyes: next calendar event with a countdown, the weather, important unread mail, print progress and live scores for the teams you follow. When Google needs signing in again, a 🔑 chip does it in one tap.
+- **Welcome-back rundown**: the first time the camera sees you each day, or after 3+ hours away, LOOI says a short summary (calendar, reminders, weather, mail, print, game). You can set it to say it, show it only, or switch it off.
+- **Walk-away heads-up**: lights still on, a print running, something on the calendar within 2 hours. One message with a **Lights off** button.
+- **Reminders in Google Calendar**: turn on the new Google permission "Put LOOI reminders in your Google Calendar". Reminders 10+ minutes away are copied there, so your phone alerts you even when LOOI is closed. Cancelling a reminder removes the copy. LOOI says plainly when a copy was not made.
+- **Printer auto-watch**: with Moonraker set, LOOI checks once a minute whether a print has started and watches it by itself. The watch stops when the print is over.
+- Code: `js/v5/helper.js`, `css/helper.css`. Tests: 480 unit tests and 122 browser checks, all passing.
+
 ## v5.1: memory map + scrolling fix
 - **3D memory map** at the top of the Memory tab (`js/ui/memmap.js`, `css/memmap.css`): your memories by category, learned objects linked to the places they live, camera sightings and running jokes as a rotating constellation. Memories that share words are linked. Drag to rotate, pinch or scroll to zoom, tap a star to read it and jump to related ones, full-screen button, category filters. Drawn on the phone (no library, nothing sent anywhere); the animation stops when idle or when you leave the tab.
 - **Fixed: the ☰ menu jumped to the top** whenever the open tab redrew itself (for example after a setting was saved). Redrawing the same tab now keeps your scroll position; only switching tabs starts at the top. Settings fields on the Services tab no longer save and redraw when nothing changed.

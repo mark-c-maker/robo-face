@@ -368,3 +368,13 @@ test('fix 5: tab bus listeners survive events that arrive before the root is att
   document.body.replaceChildren(); bus.emit('printer:state',{}); await flush(); assert.equal(tab.subs,0,'tab gone -> listeners removed');
   tab.stopLive(); s.done();
 });
+test('v5.3 auto-watch: a print that starts gets watched by itself and the watch ends with it; a watch you started stays; switched off = never',async()=>{
+  const s=await setup({cfg:{mrUrl:'http://192.168.1.40'}}), {api}=s; s.M.state='standby';
+  let r=await api.autoCheck(); assert.equal(r.started,false); assert.equal(api.state.monitoring,'stopped');
+  s.M.state='printing'; r=await api.autoCheck(); assert.equal(r.started,true); assert.equal(api.state.monitoring,'running'); assert.ok(s.toasts.some(t=>/A print started/.test(t[0])),'says it is watching');
+  s.M.state='complete'; await api.pollMr(); assert.equal(api.state.monitoring,'stopped','the automatic watch ends with the print'); assert.ok(s.got.some(a=>a.kind==='done'),'and the done alert still went out');
+  s.M.state='printing'; await api.start(); s.M.state='complete'; await api.pollMr(); assert.equal(api.state.monitoring,'running','a watch the owner started is never stopped by itself');
+  await api.stop(); await api.setCfg({autoWatch:false}); s.M.state='standby'; await api.pollMr(); s.M.state='printing';
+  r=await api.autoCheck(); assert.equal(r.started,false); assert.equal(api.state.monitoring,'stopped');
+  s.done();
+});

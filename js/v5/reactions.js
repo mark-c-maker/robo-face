@@ -31,9 +31,10 @@ export function wireReactions({bus,choreo,pm,env,proactive,mood,face,tools=null,
     onScene(e){
       const t=now(); if(!idle()||t-last<6000) return;
       const id=e.type==='pickup'?(e.cat==='drink'?'drinking':e.cat==='food'?'eating':e.cat==='book'?'readbook':(e.label==='cell phone'&&rng()<.35)?'jealous':null):e.type==='held_up'?'doubletake':e.type==='approach'?'tilt':e.type==='vanished'?'confused':null;
-      if(!id||!choreo.play(id,{src:'vision',silent:env.muted()}).ok) return; last=t;
+      const chatter=proactive?.cfg?.aiChatter!==false;   // v5.3 quiet helper: camera moves stay silent and never ask the AI for a comment
+      if(!id||!choreo.play(id,{src:'vision',silent:env.muted()||!chatter}).ok) return; last=t;
       const say={held_up:`they are holding a ${e.label} up to your camera`,vanished:`the ${e.label} that had been sitting here a while just disappeared`}[e.type];
-      if(!say) return; const key='scene:'+e.type+e.label, ask=`[event: ${say}] (reply exactly [quiet] if it isn't worth saying aloud)`;
+      if(!say||!chatter) return; const key='scene:'+e.type+e.label, ask=`[event: ${say}] (reply exactly [quiet] if it isn't worth saying aloud)`;
       if(arbiter?.offer) arbiter.offer({cat:'social',key,importance:.4,ask,label:say,cd:5*60000});
       else if(proactive.decide({key,pri:1,cd:5*60000}).action==='speak') env.askEvent(ask,say);
     },
