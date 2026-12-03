@@ -6,7 +6,9 @@ const toMin=s=>{ const [h,m]=String(s||'0:0').split(':').map(Number); return (h|
 export class Proactive{
   constructor({store=null,now=Date.now}={}){
     this.store=store; this.now=now;
-    this.cfg={level:'normal',dndUntil:0,quiet:{on:true,from:'22:00',to:'07:00'}};
+    // aiChatter (v5.3, default OFF): when off, LOOI never asks the AI to make up something to say on its own (camera greetings, comments on
+    // what it sees, nagging when ignored). Unprompted lines are then only fixed, useful ones: reminders, alerts, the rundown, heads-ups.
+    this.cfg={level:'normal',dndUntil:0,quiet:{on:true,from:'22:00',to:'07:00'},aiChatter:false};
     this.tokens=Math.ceil(LEVELS.normal.perHour/3); this.tAt=now(); this.last=new Map(); this.lastSpeak=0; this.penaltyUntil=0;
   }
   async load(){ const c=this.store?await this.store.get('proactive',null):null; if(c) this.cfg={...this.cfg,...c,quiet:{...this.cfg.quiet,...(c.quiet||{})}}; this.tokens=this.cap(); this.tAt=this.now(); }
@@ -20,6 +22,8 @@ export class Proactive{
   async setDnd(minutes){ this.cfg.dndUntil=minutes>0?this.now()+minutes*60000:0; await this.save(); }
   async setLevel(l){ if(LEVELS[l]){ this.cfg.level=l; this.refill(); this.tokens=this.cap(); await this.save(); } }
   async setQuiet(q){ this.cfg.quiet={...this.cfg.quiet,...q}; await this.save(); }
+  async setAiChatter(v){ this.cfg.aiChatter=!!v; await this.save(); }
+  get chatter(){ return this.cfg.aiChatter===true; }
   inQuietHours(d=new Date(this.now())){
     const q=this.cfg.quiet; if(!q.on) return false; const m=d.getHours()*60+d.getMinutes(), a=toMin(q.from), b=toMin(q.to);
     return a===b?false:a<b?(m>=a&&m<b):(m>=a||m<b);

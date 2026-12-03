@@ -2,7 +2,7 @@
 // Local permissions map 1:1 to the OAuth scopes requested, so turning a permission off also means LOOI never asks Google for that power.
 // There is deliberately NO permanent-delete tool: the strongest thing LOOI can do to a message is move it to Trash. Sending always needs a tap.
 import {http} from './http.js'; import {TAP} from './manager.js';
-export const SCOPES={'mail.read':'https://www.googleapis.com/auth/gmail.readonly','mail.organize':'https://www.googleapis.com/auth/gmail.modify','mail.compose':'https://www.googleapis.com/auth/gmail.compose','mail.send':'https://www.googleapis.com/auth/gmail.compose','cal.read':'https://www.googleapis.com/auth/calendar.readonly'};
+export const SCOPES={'mail.read':'https://www.googleapis.com/auth/gmail.readonly','mail.organize':'https://www.googleapis.com/auth/gmail.modify','mail.compose':'https://www.googleapis.com/auth/gmail.compose','mail.send':'https://www.googleapis.com/auth/gmail.compose','cal.read':'https://www.googleapis.com/auth/calendar.readonly','cal.events':'https://www.googleapis.com/auth/calendar.events'};
 export const scopesFor=perms=>[...new Set(Object.entries(perms).filter(([k,v])=>v&&SCOPES[k]).map(([k])=>SCOPES[k]))];
 export class GoogleAuth{
   constructor({now=Date.now}={}){ this.tok=null; this.exp=0; this.now=now; this.granted=new Set(); }
@@ -152,6 +152,19 @@ export function createGoogle({fetcher=http,auth=new GoogleAuth(),base={gmail:'ht
     const q=`/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=25&timeMin=${encodeURIComponent(s.toISOString())}&timeMax=${encodeURIComponent(e.toISOString())}`, r=await G.api('cal',q); if(!r.ok) return r;
     const items=(r.json.items||[]).filter(i=>i.status!=='cancelled').map(i=>{ const allDay=!!i.start?.date; const t=allDay?i.start.date:i.start?.dateTime; return {title:short(i.summary||'(no title)',80),start:allDay?'all day '+i.start.date:when(t),end:i.end?.dateTime?new Date(i.end.dateTime).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):undefined,location:i.location?short(i.location,60):undefined,_t:t}; });
     return {ok:true,count:items.length,range:a.date||a.range||'today',events:items.map(({_t,...x})=>x),summary:`${items.length} event(s)`}; };
+  // ---------- quiet helper (v5.3): small, cheap reads for the glance line / rundown, and reminder copies in the calendar ----------
+  const upcoming=async(hours=36)=>{ const now=new Date(), s=new Date(now.getFullYear(),now.getMonth(),now.getDate()), e=new Date(now.getTime()+hours*36e5);
+    const r=await G.api('cal',`/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=30&timeMin=${encodeURIComponent(s.toISOString())}&timeMax=${encodeURIComponent(e.toISOString())}`); if(!r.ok) return r;
+    const ms=x=>x?.dateTime?Date.parse(x.dateTime):x?.date?new Date(x.date+'T00:00:00').getTime():NaN;
+    return {ok:true,events:(r.json.items||[]).filter(i=>i.status!=='cancelled'&&!/^⏰ /.test(i.summary||'')).map(i=>({title:short(i.summary||'(no title)',60),start:ms(i.start),end:ms(i.end),allDay:!!i.start?.date,location:i.location?short(i.location,40):undefined})).filter(x=>Number.isFinite(x.start))}; };
+  const importantUnread=async()=>{ const r=await G.gm(`/messages?q=${encodeURIComponent('in:inbox is:unread is:important newer_than:3d')}&maxResults=25`); if(!r.ok) return r;
+    return {ok:true,count:(r.json.messages||[]).length,more:!!r.json.nextPageToken}; };
+  // a reminder copied into Google Calendar as a 5-minute event with a pop-up at its start time, so the phone alerts even when LOOI is closed
+  const addReminder=async({text,due})=>{ const t=short(text,120); if(!t||!Number.isFinite(due)) return {ok:false,error:'bad reminder'};
+    const r=await G.api('cal','/calendars/primary/events',{method:'POST',json:{summary:'⏰ '+t,description:'Reminder set by talking to LOOI.',start:{dateTime:new Date(due).toISOString()},end:{dateTime:new Date(due+5*60000).toISOString()},reminders:{useDefault:false,overrides:[{method:'popup',minutes:0}]},transparency:'transparent'}});
+    if(!r.ok) return r; return r.json?.id?{ok:true,id:r.json.id}:{ok:false,error:'Google did not return an event id, so I can not say it was added.'}; };
+  const removeEvent=async id=>{ if(!/^[\w-]{1,200}$/.test(String(id||''))) return {ok:false,error:'bad event id'}; const r=await G.api('cal',`/calendars/primary/events/${encodeURIComponent(id)}`,{method:'DELETE'});
+    return r.ok||r.status===410||r.status===404?{ok:true}:r; };
   const tools=[
     {name:'email_search',group:'email',perm:'mail.read',description:'Search Gmail. query uses Gmail syntax: is:unread, from:name, subject:word, newer_than:7d, category:promotions, has:attachment, or plain words (e.g. order confirmation). Default in:inbox. Returns sender, subject, date, snippet, tags (unread, important, promo, newsletter, order).',
       parameters:{type:'object',properties:{query:S('Gmail search'),max:{type:'integer',description:'1-15'}}},activity:a=>`📧 searching mail: ${short(a.query||'inbox',40)}`,run:search},
@@ -167,7 +180,7 @@ export function createGoogle({fetcher=http,auth=new GoogleAuth(),base={gmail:'ht
   ];
   return {id:'google',name:'Google (Gmail + Calendar)',icon:'📧',description:'read, search, draft and organize email; see your calendar',
     groups:[{id:'email',desc:'Gmail: search/read/summarize/draft/organize',hint:/e-?mails?\b|inbox|gmail|unread|newsletter|promotion|message from|messages from|order confirmation|draft (a |an )?(reply|response|email|message)|unsubscribe|unanswered|clean ?up my/i},{id:'calendar',desc:'Google Calendar',hint:/calendar|meeting|appointment|agenda|my day|what'?s on (today|tomorrow)|schedule for|am i (busy|free)/i}],
-    permissions:[{id:'mail.read',label:'Read and search your Gmail',risk:'sensitive',default:true},{id:'mail.compose',label:'Create email drafts (never sends)',risk:'write',default:true},{id:'mail.organize',label:'Archive, label, mark read, move to Trash',risk:'write',default:false},{id:'mail.send',label:'Send drafts (you must tap to approve each one)',risk:'sensitive',default:false},{id:'cal.read',label:'Read your Google Calendar',risk:'read',default:true}],
+    permissions:[{id:'mail.read',label:'Read and search your Gmail',risk:'sensitive',default:true},{id:'mail.compose',label:'Create email drafts (never sends)',risk:'write',default:true},{id:'mail.organize',label:'Archive, label, mark read, move to Trash',risk:'write',default:false},{id:'mail.send',label:'Send drafts (you must tap to approve each one)',risk:'sensitive',default:false},{id:'cal.read',label:'Read your Google Calendar',risk:'read',default:true},{id:'cal.events',label:'Put LOOI reminders in your Google Calendar (so your phone alerts you even when LOOI is closed)',risk:'write',default:false}],
     fields:[{key:'clientId',label:'Google OAuth client ID',type:'text',config:true,placeholder:'1234-abc.apps.googleusercontent.com',help:'Public identifier, not a secret. See docs/SETUP.md.'}],
     tools,init(c){ ctx=c; auth.onChange=()=>{ try{ const d=auth.dump(); if(d) c.secret.set('session',d); else c.secret.del('session'); }catch{} };
       try{ if(auth.restore(c.secret.get('session'))&&c.cfg.email) me=String(c.cfg.email).toLowerCase(); }catch{} if(c.cfg.clientId) auth.preload().catch(()=>{}); },
@@ -179,9 +192,9 @@ export function createGoogle({fetcher=http,auth=new GoogleAuth(),base={gmail:'ht
       const gr=auth.granted instanceof Set&&auth.granted.size?auth.granted:null, missing=gr?scopes.filter(s=>!gr.has(s)):[]; // Google lets people untick boxes on the consent screen: say which powers were NOT granted
       let email=c.cfg.email||'', warn=''; if(c.perms['mail.read']||c.perms['mail.organize']){ const p=await G.gm('/profile'); if(p.ok){ email=p.json.emailAddress||''; me=email.toLowerCase(); } else warn=p.error; }
       await c.setCfg({email,approved:gr?[...gr]:scopes});
-      const names={'https://www.googleapis.com/auth/gmail.readonly':'read Gmail','https://www.googleapis.com/auth/gmail.modify':'organize Gmail','https://www.googleapis.com/auth/gmail.compose':'drafts/sending','https://www.googleapis.com/auth/calendar.readonly':'Calendar'};
+      const names={'https://www.googleapis.com/auth/gmail.readonly':'read Gmail','https://www.googleapis.com/auth/gmail.modify':'organize Gmail','https://www.googleapis.com/auth/gmail.compose':'drafts/sending','https://www.googleapis.com/auth/calendar.readonly':'Calendar','https://www.googleapis.com/auth/calendar.events':'reminders in Calendar'};
       return {ok:true,warn:warn||undefined,detail:(email?'signed in as '+email:'signed in')+(missing.length?` · not allowed in Google's screen: ${missing.map(s=>names[s]||s).join(', ')}`:'')+(warn?' · but: '+warn:'')};
     },
     async disconnect(c){ await auth.revoke(); try{ c.secret.del('session'); }catch{} me=null; drafts.clear(); await c.setCfg({email:'',approved:[]}); },
-    api:{events:a=>events(a||{range:'today'}),auth,helpers:G}};
+    api:{events:a=>events(a||{range:'today'}),upcoming,importantUnread,addReminder,removeEvent,auth,helpers:G}};
 }

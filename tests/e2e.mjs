@@ -22,7 +22,7 @@ await ctx.addInitScript(()=>{
 // ---- scripted Groq ----
 let groqQueue=[]; const groqLog=[];
 await page.route('https://api.groq.com/**',async route=>{ const body=JSON.parse(route.request().postData()); groqLog.push(body); const next=groqQueue.shift()||{content:'[happy] (no script)'};
-  await route.fulfill({status:next.status||200,contentType:'application/json',body:JSON.stringify(next.status?{error:{message:'x'}}:{choices:[{message:{content:next.content??null,...(next.tool_calls?{tool_calls:next.tool_calls}:{})}}]})}); });
+  await route.fulfill({status:next.status||200,contentType:'application/json',body:JSON.stringify(next.status?{error:{message:'x'}}:{choices:[{message:{content:next.content??null,...(next.tool_calls?{tool_calls:next.tool_calls}:{})}}],usage:{prompt_tokens:900,completion_tokens:100,total_tokens:1000}})}); });
 // v5: no real third-party traffic in tests. ESPN (which also blocks headless browsers at its CDN), Spotify, Open-Meteo and MediaPipe get canned answers.
 const extLog=[]; await page.route(/^https:\/\/(site\.api\.espn\.com|api\.spotify\.com|accounts\.spotify\.com|api\.open-meteo\.com|geocoding-api\.open-meteo\.com|sports\.core\.api\.espn\.com|gmail\.googleapis\.com|www\.googleapis\.com)\//,async route=>{ extLog.push(route.request().url()); await route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({events:[],items:[],results:[],emailAddress:'me@example.com'})}); });
 const tc=(name,args,id='t1')=>({tool_calls:[{id,type:'function',function:{name,arguments:JSON.stringify(args)}}]});
@@ -78,11 +78,15 @@ groqQueue=[{...tc('clear_memory',{})},{content:'[happy] Done.'}]; await ev(()=>w
 ok(!(await page.isVisible('#confirm[open]')),'voice "yes" answered the dialog'); ok((await ev(()=>window.__looi.actionlog.recent())).some(a=>a.tool==='clear_memory'&&a.status==='ok'),'approved by voice → executed');
 await wait(11500); ok(await ev(()=>window.__looi.state().mode)==='asleep','auto-sleeps after silence'); ok(await ev(()=>window.__looi.choreo.last.has('fallasleep')),'fall-asleep animation played');
 
-console.log('H. director: owner walks in while asleep (quiet hours off) → wakes, waves, greets via AI');
-await ev(()=>{ window.__looi.proactive.cfg.quiet.on=false; window.__looi.proactive.lastSpeak=0; window.__spoken.length=0; });   // pretend the earlier reminder was long ago (the 45 s minimum gap would otherwise, correctly, suppress the greeting)
+console.log('H. director: quiet helper by default (no AI, no wake); chatty mode: owner walks in while asleep → wakes, waves, greets via AI');
+await ev(()=>{ window.__looi.proactive.cfg.quiet.on=false; window.__looi.proactive.lastSpeak=0; window.__spoken.length=0; });
+{ const n0=groqLog.length; await ev(()=>window.__looi.director.onVision({type:'arrive'})); await wait(1200);
+  ok(groqLog.length===n0,'default (chatty mode off): an arrival costs no AI request'); ok(await ev(()=>window.__looi.state().mode)==='asleep','and does not wake LOOI up'); ok((await ev(()=>window.__spoken)).length===0,'and says nothing (nothing to report yet)'); }
+await ev(()=>{ window.__looi.proactive.cfg.aiChatter=true; window.__looi.director.leftAt=0; });   // pretend the earlier reminder was long ago (the 45 s minimum gap would otherwise, correctly, suppress the greeting)
 groqQueue=[{content:'[happy] Hey, there you are!'}]; await ev(()=>window.__looi.director.onVision({type:'arrive'})); await wait(1200);
 ok(await ev(()=>window.__looi.state().mode)==='awake','woke up on arrival'); ok(await ev(()=>window.__looi.choreo.last.has('wakeup')&&window.__looi.choreo.last.has('hello')),'wakeup + hello played'); ok((await ev(()=>window.__spoken)).some(s=>s.includes('there you are')),'greeted out loud');
 ok(groqLog.at(-1).messages.at(-1).content.includes('walked in'),'AI was told the event'); ok(groqLog.at(-1).tools===undefined,'proactive turn sent no tools');
+await ev(()=>{ window.__looi.proactive.cfg.aiChatter=false; });
 
 console.log('I. moves library + touch + camera failure handling + mute');
 await page.click('#menu'); await page.click('.tab:has-text("Moves")'); await page.fill('#sheet-body input',''); await page.click('#sheet-body .chip:text-is("sneeze")'); await page.click('#sheet-body .mvdetail button'); await wait(700); ok(await ev(()=>window.__looi.choreo.current==='sneeze'||window.__looi.choreo.last.has('sneeze')),'library button plays the move');
@@ -101,6 +105,10 @@ ok(v5.ok&&v5.failed.length===0,'every v5 feature installed'+(v5.failed.length?':
 await page.click('#menu'); const tabs=await ev(()=>[...document.querySelectorAll('#sheet-tabs .tab')].map(t=>t.textContent));
 for(const t of ['Services','Home','Music','Sports','Printer','Games']){ ok(tabs.includes(t),`tab "${t}" exists`); if(!tabs.includes(t)) continue; await page.click(`.tab:text-is("${t}")`); await wait(400); const txt=await page.textContent('#sheet-body'); ok(txt.length>20&&!txt.includes('[object')&&!/\bundefined\b/.test(txt)&&!txt.includes('NaN'),`tab "${t}" renders cleanly`); }
 await page.click('.tab:text-is("Me")'); await wait(300); ok(/battery/i.test(await page.textContent('#sheet-body')),'Me tab shows battery awareness (real status or "not supported")');
+{ const me=await page.textContent('#sheet-body'); ok(/Quiet helper/.test(me)&&/AI credits/.test(me),'Me tab starts with Quiet helper + AI credits');
+  { const m=me.match(/Today: [^.]*\./); ok(m&&/Today: [1-9][\d.]*k tokens in [1-9]\d* requests?/.test(m[0]),'credits line counts the AI requests made in this test: '+(m?m[0]:me.slice(0,120))); } ok(await page.$('#sheet-body .hp-week .hp-day')!==null,'7-day chart is drawn');
+  const chatty=await page.$('#sheet-body input[aria-label^="Chatty mode"]'); ok(chatty&&!(await chatty.isChecked()),'chatty mode switch exists and is off by default');
+  ok(await ev(()=>!!document.getElementById('glance')),'glance line element is on the page'); }
 await page.click('.tab:text-is("Memory")'); await wait(300); ok(/objects/i.test(await page.textContent('#sheet-body')),'Memory tab has the learned-objects section'); await page.click('#sheet-close');
 // 3D memory map
 await ev(async()=>{ const m=window.__looi.memory; await m.add({text:'Likes building LEGO robots',cat:'preference',source:'user-manual'}); await m.add({text:'Working on a robot dragster',cat:'project',source:'user-manual'}); await m.add({text:'Name is Mark',cat:'profile',source:'user-manual'}); });

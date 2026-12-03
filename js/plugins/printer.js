@@ -11,7 +11,8 @@ import {groqChat} from '../brain/groq.js';
 import {installPrinterTab} from '../ui/printer.js';
 
 export const DEDUPE=20*60000, KEEP=30, AI_W=768, AI_Q=.8;
-export const DEFAULTS={camUrl:'',camType:'auto',mrUrl:'',interval:20,sensitivity:'normal',ai:false,visionModel:'qwen/qwen3.8-27b',roi:{x:0,y:0,w:1,h:1},monitor:'stopped'};
+export const DEFAULTS={camUrl:'',camType:'auto',mrUrl:'',interval:20,sensitivity:'normal',ai:false,visionModel:'qwen/qwen3.8-27b',roi:{x:0,y:0,w:1,h:1},monitor:'stopped',autoWatch:true};
+export const IDLE_POLL=60000;   // v5.3: with Moonraker set, look once a minute whether a print started (page visible only), then watch it by itself
 export const isStream=(url,type)=>type==='mjpeg'||(type!=='snapshot'&&/action=stream|\.mjpe?g\b|mjpg|\/stream\b|video\.cgi|faststream/i.test(url||''));
 export const REASON={
   mixed:"This page is HTTPS but the camera address is plain HTTP with a name Chrome can't tell is local, so Chrome blocks it (mixed content). Use the camera's IP address (like http://192.168.1.50/...) so Chrome can ask for local-network permission, or give the camera an HTTPS address.",
@@ -83,10 +84,10 @@ export function installPrinter(F,o={}){
   const groq=o.groq||groqChat;
   const groqKey=o.groqKey||F.groqKey||(()=>{ try{ return globalThis.localStorage?.getItem('groq_key')||''; }catch{ return ''; } });
   let ctx=null;
-  const S={monitor:'stopped',camera:'unset',reason:'unset',detail:'',mr:null,mrErr:null,last:null,events:[],fails:0,camRead:false,timer:null,busy:false,expect:null,dismissed:new Map(),lastPush:null};
+  const S={auto:false,idle:null,monitor:'stopped',camera:'unset',reason:'unset',detail:'',mr:null,mrErr:null,last:null,events:[],fails:0,camRead:false,timer:null,busy:false,expect:null,dismissed:new Map(),lastPush:null};
   // config, cleaned on every read (the Services tab can write raw strings)
   const cfg=()=>{ const c={...DEFAULTS,...(ctx?.cfg||{})}; c.camUrl=c.camUrl?(cleanUrl(c.camUrl).url||''):''; c.mrUrl=c.mrUrl?(cleanUrl(c.mrUrl,{base:true}).url||''):'';
-    c.interval=Math.max(5,Math.min(3600,Math.round(+c.interval)||20)); if(!SENS[c.sensitivity]) c.sensitivity='normal'; c.roi=clampRoi(c.roi); c.ai=c.ai===true; return c; };
+    c.interval=Math.max(5,Math.min(3600,Math.round(+c.interval)||20)); if(!SENS[c.sensitivity]) c.sensitivity='normal'; c.roi=clampRoi(c.roi); c.ai=c.ai===true; c.autoWatch=c.autoWatch!==false; return c; };
   const an=new PrintAnalyzer();
   const ivMs=()=>cfg().interval*1000, hidden=()=>!!doc?.hidden;
   const persistEvents=()=>{ try{ Promise.resolve(store?.set?.('printer.events',S.events)).catch(()=>{}); }catch{} };
@@ -149,6 +150,8 @@ export function installPrinter(F,o={}){
     else if(st.state==='paused'&&!exp) await raise({kind:'paused',severity:'warning',confidence:.9,message:`The printer paused the print${file}. I don't know why: someone may have paused it, or it may need you (filament?).`,frame:fr});
     else if(st.state==='cancelled'&&!exp) await raise({kind:'cancelled',severity:'info',confidence:.9,message:`The printer reports the print${file} was cancelled.`,frame:fr});
     if(st.state==='printing'&&prev!=='paused') an.reset();   // a new print: learn a fresh baseline
+    // v5.3: a watch LOOI started by itself ends by itself when the print is over
+    if(S.auto&&['complete','error','cancelled','standby'].includes(st.state)){ S.auto=false; await stop(); event('Print over: the automatic watch stopped'); }
   }
   async function pollMr(){
     const m=mrc(); if(!m) return null; const r=await m.status();
@@ -203,6 +206,16 @@ export function installPrinter(F,o={}){
   function schedule(ms=ivMs()){ if(S.timer!=null) timers.clear(S.timer); S.timer=null; if(S.monitor==='running'&&!hidden()) S.timer=timers.set(tick,ms); }
   async function tick(){ S.timer=null; if(S.monitor!=='running'||hidden()) return; try{ await check({auto:true}); }catch(e){ console.warn('[printer] check failed',e); } schedule(); }
   async function setMonitor(m){ S.monitor=m; try{ await ctx?.setCfg({monitor:m}); }catch{} }
+  // v5.3 automatic watch: while nothing is being watched, ask Moonraker once a minute (page visible only) whether a print is running
+  const idleTimers=o.idleTimers||{set:(f,ms)=>{ const t=setTimeout(f,ms); try{ t?.unref?.(); }catch{} return t; },clear:id=>clearTimeout(id)};
+  function armIdle(ms=IDLE_POLL){ if(S.idle!=null) idleTimers.clear(S.idle); S.idle=null; const c=cfg(); if(c.mrUrl&&c.autoWatch&&S.monitor==='stopped') S.idle=idleTimers.set(idleTick,ms); }
+  async function idleTick(){ S.idle=null; try{ await autoCheck(); }catch(e){ console.warn('[printer] auto check',e); } armIdle(); }
+  async function autoCheck(){
+    const c=cfg(); if(!c.mrUrl||!c.autoWatch||S.monitor!=='stopped'||hidden()||S.busy) return {started:false};
+    const r=await pollMr(); if(!r?.ok||r.state!=='printing'||S.monitor!=='stopped') return {started:false,state:r?.state};
+    const s=await start(); if(!s.ok) return {started:false,error:s.error};
+    S.auto=true; event('A print started: watching it automatically'); toast(`🖨️ A print started${S.mr?.filename?' ("'+clip(S.mr.filename,40)+'")':''}. I'm watching it and will tell you if it fails or finishes.`,{label:'View',fn:()=>{ try{ F.ui?.open?.('printer'); }catch{} }});
+    return {started:true}; }
   async function start(){
     const c=cfg(); if(!c.camUrl&&!c.mrUrl) return {ok:false,error:'Set a camera or Moonraker address in the Printer tab first.'};
     // review fix: always re-check a configured camera before claiming it works: an 'ok' from an earlier test or session may be stale (camera
@@ -216,7 +229,7 @@ export function installPrinter(F,o={}){
       ...(c.camUrl&&!camOk?{camera_note:S.detail}:{})};
   }
   async function pause(){ await setMonitor('paused'); schedule(); cam.release?.(); event('Monitoring paused'); emit(); return {ok:true,monitoring:'paused',summary:'Printer monitoring paused.'}; }
-  async function stop(){ await setMonitor('stopped'); schedule(); cam.release?.(); an.reset(); event('Monitoring stopped'); emit(); return {ok:true,monitoring:'stopped',summary:'Printer monitoring stopped.'}; }
+  async function stop(){ S.auto=false; await setMonitor('stopped'); schedule(); cam.release?.(); an.reset(); event('Monitoring stopped'); emit(); armIdle(); return {ok:true,monitoring:'stopped',summary:'Printer monitoring stopped.'}; }
   // first contact must come from a tap ("Test connection"): Chrome shows its local-network permission prompt only for a user gesture
   async function test(){
     const c=cfg(), out={};
@@ -239,9 +252,9 @@ export function installPrinter(F,o={}){
     const body={model,temperature:.2,max_completion_tokens:300,reasoning_effort:'none',response_format:{type:'json_object'},messages:[
       {role:'system',content:'You see one photo from a camera pointed at a 3D printer. Reply only JSON: {"looks_ok":true|false|null,"problem":"none|spaghetti|detached|blob|smoke|no_print_visible|unclear","confidence":0..1,"reason":"one short sentence"}. If you are unsure, use null and "unclear".'},
       {role:'user',content:[{type:'text',text:'Does this 3D print look OK?'},{type:'image_url',image_url:{url}}]}]};
-    let r; try{ r=await groq(body,{key}); }catch{ return {ok:false,error:'Network error reaching Groq.'}; }
+    let r; try{ r=await groq(body,{key,kind:'vision'}); }catch{ return {ok:false,error:'Network error reaching Groq.'}; }
     // review fix: not every vision model accepts reasoning_effort; if Groq says so (HTTP 400 naming it), ask once more without it
-    if(r&&!r.ok&&r.status===400&&/reasoning_effort/i.test(r.text||'')){ delete body.reasoning_effort; try{ r=await groq(body,{key}); }catch{ return {ok:false,error:'Network error reaching Groq.'}; } }
+    if(r&&!r.ok&&r.status===400&&/reasoning_effort/i.test(r.text||'')){ delete body.reasoning_effort; try{ r=await groq(body,{key,kind:'vision'}); }catch{ return {ok:false,error:'Network error reaching Groq.'}; } }
     if(!r?.ok) return {ok:false,error:r?.status===401?'Groq rejected the key.':(r?.status===404||(r?.status===400&&/model/i.test(r?.text||'')))?`The vision model "${model}" isn't available (preview models change). Set another one in the Printer tab.`:`Groq answered HTTP ${r?.status}.`};
     let j=null; try{ j=JSON.parse(r.json?.choices?.[0]?.message?.content||''); }catch{}
     if(!j||typeof j!=='object') return {ok:false,error:"The AI's answer wasn't readable."};
@@ -302,6 +315,7 @@ export function installPrinter(F,o={}){
     if('ai' in p) out.ai=p.ai===true;
     if('visionModel' in p){ const v=String(p.visionModel||'').trim()||DEFAULTS.visionModel; if(!/^[\w./:-]{1,80}$/.test(v)) return {ok:false,error:'That model id looks wrong.'}; out.visionModel=v; }
     if('roi' in p) out.roi=clampRoi(p.roi);
+    if('autoWatch' in p) out.autoWatch=p.autoWatch!==false;
     const hadKey=!!ctx?.secret.has('mrKey'), oldHost=hostOf(cfg().mrUrl);
     if(hadKey&&!ctx.cfg?.mrKeyHost&&oldHost) await ctx.setCfg({mrKeyHost:oldHost});   // a key saved before this fix belongs to the address it was used with
     quietGuard=true; let keyCleared=false;
@@ -310,6 +324,7 @@ export function installPrinter(F,o={}){
     if('mrUrl' in out){ S.mr=null; S.mrErr=null; }
     if(out.roi) an.setRoi(out.roi); if(out.sensitivity) an.setSensitivity(out.sensitivity);
     if('interval' in out&&S.monitor==='running') schedule();
+    if('mrUrl' in out||'autoWatch' in out) armIdle(15000);
     emit(); return {ok:true,cfg:cfg(),...(keyCleared?{keyCleared:true,note:KEY_GONE}:{})};
   }
   const setKey=v=>{ const k=String(v||'').trim(); if(!k) return {ok:false,error:'empty'}; if(!/^[\x21-\x7e]{8,200}$/.test(k)) return {ok:false,error:"That doesn't look like an API key."};
@@ -323,7 +338,7 @@ export function installPrinter(F,o={}){
 
   const api={get state(){ return {monitoring:S.monitor,camera:S.camera,reason:S.reason,detail:S.detail,moonraker:mrInfo(),last:S.last,hidden:hidden()}; },
     cfg,setCfg,setKey,hasKey:()=>!!ctx?.secret.has('mrKey'),clearKey,test,start,pause,stop,check:()=>check({auto:false}),checkTool,status:statusTool,
-    alerts:mine,ack,dismiss,events:()=>[...S.events].reverse(),findCams,viewSrc,aiLook,raise,pollMr,tick,analyzer:an,isStream,_S:S};
+    alerts:mine,ack,dismiss,events:()=>[...S.events].reverse(),findCams,viewSrc,aiLook,raise,pollMr,tick,autoCheck,analyzer:an,isStream,_S:S};
   const pl={id:'printer',name:'Printer',icon:'🖨️',description:'3D printer watch (IP camera + optional Klipper/Moonraker)',enabledByDefault:true,
     hint:/\b(3d ?print\w*|printers?|printing|print job|my print|the print|klipper|moonraker|mainsail|fluidd|nozzle|spaghetti|filament|hot ?end|heat ?bed|bed temp\w*)\b/i,
     permissions:[{id:'printer.control',label:'Pause, resume or cancel prints (you always tap to approve)',risk:'sensitive',default:false}],
@@ -347,15 +362,16 @@ export function installPrinter(F,o={}){
     init(c){ ctx=c; const k=cfg(); an.setSensitivity(k.sensitivity); an.setRoi(k.roi); keyGuard();
       Promise.resolve(store?.get?.('printer.events',[])).then(e=>{ if(Array.isArray(e)) S.events=[...e.slice(-25),...S.events].slice(-25); }).catch(()=>{});
       // resume after a reload (the local-network permission is remembered per site, so no tap is needed again)
-      if(k.monitor==='running'&&(k.camUrl||k.mrUrl)){ S.monitor='running'; schedule(3000); } },
+      if(k.monitor==='running'&&(k.camUrl||k.mrUrl)){ S.monitor='running'; schedule(3000); } else if(o.autoPoll!==false) armIdle(15000); },
     api};
   F.pm.register(pl);
   if(doc?.addEventListener) doc.addEventListener('visibilitychange',()=>{ if(S.monitor!=='running') return;
     if(hidden()){ schedule(); cam.release?.(); event('Screen off or app in background: monitoring paused'); }
     else { an.reset(); event('Back on screen: monitoring resumed'); schedule(1500); } emit(); });
+  if(doc?.addEventListener&&o.autoPoll!==false) doc.addEventListener('visibilitychange',()=>{ if(!hidden()&&S.monitor==='stopped') armIdle(3000); });
   // the Services tab writes mrUrl straight into the plugin config: check the key binding right away (not only at the next request)
   let offCfg=null; try{ offCfg=bus.on?.('plugin:changed',e=>{ if(e?.id==='printer') keyGuard(); }); }catch{}
   let tab=null; try{ if(F.ext&&o.tab!==false) tab=installPrinterTab(F,api,{timers:o.uiTimers}); }catch(e){ console.warn('[printer] tab not installed:',e); }
   emit();
-  return {plugin:pl,api,tab,stop(){ if(S.timer!=null) timers.clear(S.timer); S.timer=null; S.monitor='stopped'; cam.release?.(); try{ offCfg?.(); }catch{} }};
+  return {plugin:pl,api,tab,stop(){ if(S.timer!=null) timers.clear(S.timer); S.timer=null; if(S.idle!=null) idleTimers.clear(S.idle); S.idle=null; S.monitor='stopped'; cam.release?.(); try{ offCfg?.(); }catch{} }};
 }

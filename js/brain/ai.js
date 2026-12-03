@@ -3,7 +3,7 @@
 import {groqChat} from './groq.js';
 import {buildSystem,contextPrefix} from './prompt.js';
 import {clean} from '../memory/convo.js';
-import {bus} from '../core/bus.js';
+import {bus} from '../core/bus.js'; import {meter} from './meter.js';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 export const FALLBACKS=['openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.3-70b-versatile'];
 const isOss=m=>/gpt-oss/.test(m), MAX_ROUNDS=5, HIST_MAX=10;
@@ -25,7 +25,7 @@ export class Brain{
   get busy(){ return this.inflight>0; }
   // opts: {pro:boolean, camera:string}. Resolves to the raw reply (with tags) or '' for [quiet]/dropped proactive turns. Rejects with a user-readable string.
   ask(text,{pro=false,camera='',label}={}){
-    if(pro){ if(this.inflight>0) return Promise.resolve(''); } else this.proAbort?.abort();
+    if(pro){ if(this.inflight>0) return Promise.resolve(''); if(meter.over()) return Promise.resolve(''); } else this.proAbort?.abort();   // over the daily AI limit: LOOI stops asking the AI on its own (your own questions still go through)
     const ac=pro?new AbortController():null; if(pro) this.proAbort=ac;
     this.inflight++;
     const run=async()=>{ try{ return await this._run(text,{pro,camera,label,signal:ac?.signal}); }finally{ this.inflight--; if(this.proAbort===ac) this.proAbort=null; } };
@@ -40,7 +40,7 @@ export class Brain{
     let used=0, ok=0, acted=0, failedAct=0, read=0, guarded=false, degraded=false, last=null; const active=new Set();
     for(let round=0;round<MAX_ROUNDS;round++){
       let res;
-      try{ res=await this._chat(msgs,{tools:(!pro&&!degraded)?(this._specs?this._specs(text,active):this.tools.specs()):undefined,signal}); }
+      try{ res=await this._chat(msgs,{tools:(!pro&&!degraded)?(this._specs?this._specs(text,active):this.tools.specs()):undefined,signal,kind:pro?'event':'chat'}); }
       catch(e){ if(e instanceof ToolFail&&!degraded){ degraded=true; round--; continue; } throw e; }
       const m=res.message;
       if(m.tool_calls?.length){
@@ -77,11 +77,11 @@ export class Brain{
     if(!pro) this.convo.add('user',text).catch(()=>{});
     this.convo.add('assistant',out,pro?{via:'event'}:{}).catch(()=>{});
   }
-  async _chat(messages,{tools,signal}){
+  async _chat(messages,{tools,signal,kind='chat'}){
     const key=this.key(); const chain=[...new Set([this.model()||FALLBACKS[0],...FALLBACKS])]; let last='Groq is busy. Try again in a moment.', toolFail=false;
     for(const m of chain) for(let a=0;a<2;a++){
       const body={model:m,temperature:.9,messages,...(isOss(m)?{reasoning_effort:'low',max_completion_tokens:1000}:{max_tokens:250}),...(tools?.length?{tools,tool_choice:'auto'}:{})};
-      let r; try{ r=await groqChat(body,{key,signal}); }catch(e){ if(e?.name==='AbortError') throw 'aborted'; throw 'Network error reaching Groq.'; }
+      let r; try{ r=await groqChat(body,{key,signal,kind}); }catch(e){ if(e?.name==='AbortError') throw 'aborted'; throw 'Network error reaching Groq.'; }
       if(r.ok){ const msg=r.json?.choices?.[0]?.message; if(!msg){ last='Groq returned nothing. Try rephrasing.'; break; } console.log('[groq] answered by',m); return {message:msg,model:m}; }
       console.warn('[groq]',m,r.status,r.text.slice(0,200));
       if(r.status===401) throw 'Groq rejected the key. Check Settings.';

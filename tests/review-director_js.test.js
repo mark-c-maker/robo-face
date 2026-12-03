@@ -4,7 +4,7 @@ const at=(h,m=0)=>new Date(2026,10,28,h,m).getTime();
 function rig({game,useGlobal=false}={}){
   const c={t:at(12)}, S={mode:'awake',idle:true,game:!!game}, calls={play:[],say:[],ask:[]};
   const choreo={reg:buildRegistry(),idle:true,play:(id,o)=>{ calls.play.push([id,o||{}]); return {ok:true}; }};
-  const proactive=new Proactive({now:()=>c.t}), mood=new Mood({now:()=>c.t});
+  const proactive=new Proactive({now:()=>c.t}), mood=new Mood({now:()=>c.t}); proactive.cfg.aiChatter=true; // these tests cover chatty mode (Me tab); the quiet-helper default is tested in helper.test.js
   const env={mode:()=>S.mode,busy:()=>false,speaking:()=>false,idle:()=>S.idle,muted:()=>false,camera:()=>true,personVisible:()=>true,
     wake(){},say:(t,m)=>{ calls.say.push([t,m]); },toast(){},askEvent:async(t,l)=>{ calls.ask.push([t,l]); return 'spoke'; }};
   const o={choreo,proactive,mood,env,now:()=>c.t,rng:()=>0}; if(!useGlobal) o.gameActive=()=>S.game;

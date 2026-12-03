@@ -1,0 +1,17 @@
+/* Quiet helper (js/v5/helper.js): the glance line under the status text in eyes view, and the Me-tab credits chart. */
+#glance{position:fixed;left:0;right:0;top:calc(64px + env(safe-area-inset-top));z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;padding:0 56px;pointer-events:none}
+#glance[hidden]{display:none}
+#glance .gl{font:inherit;font-size:.82rem;line-height:1.2;color:#cfe3ff;background:#0d1622cc;border:1px solid #1f3147;border-radius:999px;padding:5px 11px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#glance button.gl{pointer-events:auto;cursor:pointer;min-height:32px}
+#glance button.gl:active{transform:scale(.96);background:#1b2a3c}
+#glance .gl-google{color:#ffd27a;border-color:#5a4418}
+#glance .gl-mail{color:#ffe1a8}
+body.view-chat #glance{display:none}
+.hp-week{display:flex;gap:6px;align-items:flex-end;height:64px;margin:6px 0 10px;padding:0 2px}
+.hp-day{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.hp-day i{display:block;width:100%;max-width:26px;background:#4da3ff;border-radius:4px 4px 0 0;min-height:0}
+.hp-day small{font-size:.7rem;opacity:.7}
+#sheet-body .hp .chk{display:flex;flex-wrap:nowrap;gap:10px;align-items:flex-start;margin:10px 0}
+#sheet-body .hp .chk input{margin-top:4px;flex:none;width:20px;height:20px}
+#sheet-body .hp .chk span{flex:1;min-width:0}
+#sheet-body .hp-lim{width:10em;max-width:100%}

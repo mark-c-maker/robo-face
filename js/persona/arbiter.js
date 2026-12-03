@@ -67,6 +67,7 @@ export class Arbiter{
     else if(speakOk&&env.muted?.()){ speakOk=false; why='muted'; }
     else if(speakOk&&mode==='asleep'&&!(o.cat==='safety'||o.cat==='alert')){ speakOk=false; why='asleep'; }
     else if(speakOk&&s<.15&&o.cat!=='safety'){ speakOk=false; why='low-score'; }
+    else if(speakOk&&o.ask&&this.proactive?.cfg?.aiChatter===false){ speakOk=false; why='ai-chatter-off'; }   // v5.3: no AI-written lines on its own unless the owner turned chatty mode on
     if(!speakOk) return this._emote(o,why||'no-words',s);
     const d=this.proactive?.decide?this.proactive.decide({key:o.key,pri:PRI[o.cat],cd:o.cd,emote:!!o.move}):{action:'speak',reason:'no-policy'};
     if(d.action!=='speak') return d.action==='emote'?this._emote(o,d.reason,s):this._done(o,{action:'drop',reason:d.reason},s);
